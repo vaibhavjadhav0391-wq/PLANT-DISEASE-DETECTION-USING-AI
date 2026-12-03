@@ -18,13 +18,50 @@ import requests
 
 API_KEY = os.environ.get("OPENWEATHER_API_KEY", "")
 BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
+OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+
+_WMO_DESCRIPTIONS = {
+    0: "clear sky",
+    1: "mainly clear",
+    2: "partly cloudy",
+    3: "overcast",
+    45: "fog",
+    48: "rime fog",
+    51: "light drizzle",
+    53: "moderate drizzle",
+    55: "dense drizzle",
+    61: "slight rain",
+    63: "moderate rain",
+    65: "heavy rain",
+    80: "rain showers",
+    81: "moderate rain showers",
+    82: "heavy rain showers",
+    95: "thunderstorm",
+}
+
+
+def _get_weather_open_meteo(lat, lon):
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code",
+    }
+    response = requests.get(OPEN_METEO_URL, params=params, timeout=10)
+    response.raise_for_status()
+    current = response.json()["current"]
+    code = int(current.get("weather_code", 0))
+    precip = float(current.get("precipitation", 0.0) or 0.0)
+    return {
+        "temperature_c": round(float(current["temperature_2m"]), 1),
+        "humidity_percent": round(float(current["relative_humidity_2m"]), 1),
+        "description": _WMO_DESCRIPTIONS.get(code, "ambient conditions"),
+        "rain_expected": precip > 0 or code in {51, 53, 55, 61, 63, 65, 80, 81, 82, 95},
+    }
 
 
 def get_weather(lat, lon):
     if not API_KEY:
-        raise EnvironmentError(
-            "OPENWEATHER_API_KEY environment variable is not set."
-        )
+        return _get_weather_open_meteo(lat, lon)
 
     params = {
         "lat": lat,

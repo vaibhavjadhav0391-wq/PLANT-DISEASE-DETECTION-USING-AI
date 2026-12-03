@@ -87,7 +87,13 @@ def process_prediction_request():
     result["uploaded_image_url"] = f"/static/uploads/{unique_name}"
 
     # Set web-accessible URL for Grad-CAM heatmap
-    if result.get("gradcam") and result["gradcam"].get("heatmap_path"):
+    if result.get("gradcam_image"):
+        hm_filename = os.path.basename(result["gradcam_image"])
+        result["gradcam"] = {
+            "heatmap_path": result["gradcam_image"],
+            "url": f"/outputs/{hm_filename}",
+        }
+    elif result.get("gradcam") and result["gradcam"].get("heatmap_path"):
         hm_filename = os.path.basename(result["gradcam"]["heatmap_path"])
         result["gradcam"]["url"] = f"/outputs/{hm_filename}"
 

@@ -45,35 +45,65 @@ CLASS_INDEX_PATH = os.path.join(BASE_DIR, "saved_models", "class_indices.json")
 OUTPUT_DIR = os.path.join(BASE_DIR, "outputs")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# Name of the last convolutional layer in cnn.keras.
-# Verify this matches model.summary() on YOUR saved model before running.
-LAST_CONV_LAYER_NAME = "conv2d_2"
+# Name of the last convolutional/activation layer in cnn.keras (MobileNetV2).
+# Falls back to auto-detecting the last spatial layer if a different model is loaded.
+LAST_CONV_LAYER_NAME = "out_relu"
+
+_cached_model = None
+_cached_layer_outputs = None
+_cached_class_names = None
+
+
+def _resolve_last_conv_layer(model, preferred_name):
+    layer_names = {layer.name for layer in model.layers}
+    if preferred_name in layer_names:
+        return preferred_name
+    for layer in reversed(model.layers):
+        output = getattr(layer, "output", None)
+        shape = getattr(output, "shape", None)
+        if shape is not None and len(shape) == 4:
+            return layer.name
+    raise ValueError("Could not find a 4D convolutional/feature layer for Grad-CAM.")
 
 
 def load_functional_model(model_path):
     """
-    Loads the saved Sequential model and rebuilds it as a Functional
-    model so GradientTape can trace gradients to intermediate layers.
+    Loads the saved model (cached) and ensures a Functional graph so
+    GradientTape can trace gradients to intermediate layers.
     """
-    sequential_model = tf.keras.models.load_model(model_path)
+    global _cached_model, _cached_layer_outputs
+    if _cached_model is not None and _cached_layer_outputs is not None:
+        return _cached_model, _cached_layer_outputs
 
-    inputs = tf.keras.Input(shape=sequential_model.input_shape[1:])
-    x = inputs
-    layer_outputs = {}
-    for layer in sequential_model.layers:
-        x = layer(x)
-        layer_outputs[layer.name] = x
+    loaded_model = tf.keras.models.load_model(model_path)
 
-    functional_model = tf.keras.Model(inputs=inputs, outputs=x)
+    if isinstance(loaded_model, tf.keras.Sequential):
+        inputs = tf.keras.Input(shape=loaded_model.input_shape[1:])
+        x = inputs
+        layer_outputs = {}
+        for layer in loaded_model.layers:
+            x = layer(x)
+            layer_outputs[layer.name] = x
+        functional_model = tf.keras.Model(inputs=inputs, outputs=x)
+    else:
+        functional_model = loaded_model
+        layer_outputs = {layer.name: layer.output for layer in loaded_model.layers}
+
+    _cached_model = functional_model
+    _cached_layer_outputs = layer_outputs
     return functional_model, layer_outputs
 
 
 def make_gradcam_heatmap(img_array, functional_model, layer_outputs,
                           last_conv_layer_name, pred_index=None):
-    conv_output = layer_outputs[last_conv_layer_name]
+    target_layer_name = _resolve_last_conv_layer(functional_model, last_conv_layer_name)
+    conv_output = layer_outputs[target_layer_name]
+    in_tensor = functional_model.inputs[0] if isinstance(functional_model.inputs, list) else functional_model.inputs
+    out_tensor = functional_model.outputs[0] if isinstance(functional_model.outputs, list) else functional_model.outputs
+
     grad_model = tf.keras.Model(
-        inputs=functional_model.inputs,
-        outputs=[conv_output, functional_model.output],
+        inputs=in_tensor,
+        outputs=[conv_output, out_tensor],
     )
 
     with tf.GradientTape() as tape:
