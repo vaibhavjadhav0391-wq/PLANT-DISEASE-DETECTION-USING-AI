@@ -6,6 +6,7 @@ services:
     buildCommand: |
       pip install -r requirements-render.txt
       python scripts/download_india_model.py
+      python -c "from model.plant_gate import get_plant_gate; get_plant_gate()"
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
@@ -15,3 +16,5 @@ services:
         sync: false
       - key: ENABLE_INDIA_MODEL
         value: "true"
+      - key: HF_HOME
+        value: ".hf_cache"

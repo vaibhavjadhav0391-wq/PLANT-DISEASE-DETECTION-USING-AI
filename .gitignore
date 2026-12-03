@@ -70,3 +70,4 @@ website/static/reports/
 reports/output/
 knowledge_base/disease_database.backup.json
 .ipynb_checkpoints/
+.hf_cache/
