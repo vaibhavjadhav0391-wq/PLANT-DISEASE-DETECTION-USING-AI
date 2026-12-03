@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements-render.txt .
 RUN pip install --no-cache-dir -r requirements-render.txt
 
+COPY main.py .
 COPY backend ./backend
 COPY model ./model
 COPY reports ./reports
