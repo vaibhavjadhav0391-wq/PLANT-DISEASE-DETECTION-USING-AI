@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: agrivision-agrismart-backend
+    runtime: python
+    plan: standard
+    buildCommand: |
+      pip install -r requirements-render.txt
+      python scripts/download_india_model.py
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: ENABLE_INDIA_MODEL
+        value: "true"

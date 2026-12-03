@@ -31,7 +31,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
       primaryCta: "सुरुवात करा →",
       secondaryCta: "वैशिष्ट्ये पहा",
       feature1: "एआय रोग निदान",
-      feature2: "पारदर्शक उष्णता नकाशे (Grad-CAM)",
+      feature2: "रोग तीव्रता विश्लेषण",
       feature3: "स्मार्ट पीक आरोग्य",
     },
     hi: {
@@ -40,11 +40,11 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
       heading2: "रोग पहले पहचानें.",
       heading3: "हर पत्ती सुरक्षित रखें.",
       subtitle:
-        "बुद्धिमान एआई विश्लेषण, सटीक हीटमैप और व्यक्तिगत फसल स्वास्थ्य मार्गदर्शन के साथ पौधों के रोगों का शीघ्र पता लगाएं।",
+        "बुद्धिमान एआई विश्लेषण, सटीक रोग तीव्रता और व्यक्तिगत फसल स्वास्थ्य मार्गदर्शन के साथ पौधों के रोगों का शीघ्र पता लगाएं।",
       primaryCta: "शुरू करें →",
       secondaryCta: "सुविधाएं देखें",
       feature1: "एआई रोग निदान",
-      feature2: "पारदर्शी हीटमैप (Grad-CAM)",
+      feature2: "रोग तीव्रता विश्लेषण",
       feature3: "स्मार्ट फसल स्वास्थ्य",
     },
   }[language as "en" | "mr" | "hi"] || {
@@ -278,7 +278,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
             </div>
 
             {/* Rule 6: Small cards use #0F2A1E with #1F4A35 border */}
-            {/* Rule 7: Use amber #FBBF24 ONLY for disease and warning elements: Grad-CAM icon, severity badge */}
+            {/* Rule 7: Use amber #FBBF24 ONLY for disease and warning elements: severity and diagnostic badges */}
             <div className="grid grid-cols-2 gap-3 mb-5 text-xs">
               <div
                 className="p-3 rounded-xl"
@@ -291,9 +291,9 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
               >
                 <div className="flex items-center gap-1.5 font-semibold mb-1" style={{ color: "#FBBF24" }}>
                   <Flame className="w-3.5 h-3.5" style={{ color: "#FBBF24" }} />
-                  <span>Grad-CAM Focal</span>
+                  <span>AgriSmart-AI</span>
                 </div>
-                <div className="font-medium" style={{ color: "#B6CCBF" }}>Concentric Lesion</div>
+                <div className="font-medium" style={{ color: "#B6CCBF" }}>59 Crops · 387 Classes</div>
               </div>
 
               <div

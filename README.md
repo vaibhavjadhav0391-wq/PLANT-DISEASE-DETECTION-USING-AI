@@ -11,78 +11,14 @@
 
 ## 🔍 What it does
 
-Upload a photo of a crop leaf. AgriVision-AI:
+Upload a photo of a crop leaf. AgriVision-AI (powered exclusively by **AgriSmart-AI India**):
 
-1. **Classifies the disease** using a CNN trained on leaf imagery (38 classes across 14+ crop species)
-2. **Shows *why*** — a Grad-CAM heatmap overlay highlighting exactly which region of the leaf drove the prediction
-3. **Estimates severity** — quantifies how much of the leaf is affected, not just a binary healthy/diseased label
-4. **Cross-checks live weather** against the disease's known risk conditions, to flag whether current conditions favor its spread
-5. **Looks up treatment guidance** — symptoms, cause, chemical + organic treatment, prevention, and fertilizer advice from a built-in knowledge base
-6. **Generates a downloadable PDF report** the farmer can keep or share
-
-All of this is wrapped in a simple Flask web interface — upload a photo, get a full diagnostic report back.
-
----
-
-## 🧠 Why this is different from a typical "CNN plant disease classifier"
-
-Most plant-disease projects stop at classification accuracy. AgriVision-AI treats classification as step one of a decision-support pipeline:
-
-| Feature | What it adds |
-|---|---|
-| **Grad-CAM explainability** | Builds trust — shows the model isn't guessing from background artifacts |
-| **Severity estimation** | Distinguishes "just started" from "advanced infection," which changes the recommended action |
-| **Weather-risk correlation** | Ties prediction to agronomy — tells the user if conditions favor disease spread *right now* |
-| **Structured knowledge base** | Turns a label into actionable treatment/prevention guidance, not just a name |
-| **PDF report generation** | Produces something a farmer can actually act on or share offline |
-
----
-
-## 🏗️ Architecture
-
-```
-                    ┌─────────────────┐
-   Leaf Photo  ───▶ │   CNN Classifier │ ───▶ Predicted Disease + Confidence
-                    └────────┬─────────┘
-                             │
-              ┌──────────────┼──────────────┬───────────────┐
-              ▼              ▼              ▼               ▼
-        ┌──────────┐  ┌────────────┐  ┌───────────┐  ┌──────────────┐
-        │ Grad-CAM │  │  Severity  │  │  Weather   │  │ Knowledge    │
-        │ Heatmap  │  │ Estimation │  │  Risk API  │  │ Base Lookup  │
-        └──────────┘  └────────────┘  └───────────┘  └──────────────┘
-              │              │              │               │
-              └──────────────┴──────────────┴───────────────┘
-                             ▼
-                   ┌───────────────────┐
-                   │  Flask Web App +   │
-                   │  PDF Report Output │
-                   └───────────────────┘
-```
-
----
-
-## 📊 Results
-
-Evaluated on a held-out test set of **10,861 images** across all 38 classes.
-
-| Metric | Value |
-|---|---|
-| **Overall test accuracy** | **96.22%** |
-| Weighted precision | 96.28% |
-| Weighted recall | 96.22% |
-| Weighted F1-score | 96.20% |
-| Macro F1-score | 95% |
-| Number of classes | 38 |
-| Dataset | PlantVillage |
-
-**33 of 38 classes score above 0.90 F1.** The model performs best on visually distinct diseases (Tomato Yellow Leaf Curl Virus, Citrus Greening, Tomato healthy — all ≥0.99 F1) and is weakest on classes that are visually similar to one another or have limited support, e.g. **Corn Cercospora leaf spot** (0.79 F1 — confusable with Northern Leaf Blight) and **Potato healthy** (0.80 F1, only 31 test samples).
-
-![Confusion Matrix](evaluation/confusion_matrix.png)
-
-*Row-normalized confusion matrix — the near-perfect diagonal shows the model rarely confuses unrelated disease classes; the few visible off-diagonal cells are between diseases that are genuinely difficult to distinguish visually, even for humans.*
-
-Full per-class precision/recall/F1 breakdown: [`evaluation/classification_report.txt`](evaluation/classification_report.txt)
+1. **Validates the input image** — runs quality checks and a fail-closed CLIP ViT-B/32 zero-shot plant gate to reject non-plant images
+2. **Classifies crop & disease** — runs **AgriSmart-AI India** (DINOv2 ViT-B/14, 59 crops / 387 classes) with Top-5 alternatives and confidence/uncertainty gating (`accepted` vs `uncertain`)
+3. **Estimates severity** — quantifies discolored leaf area using HSV color thresholding (independent of the neural classifier)
+4. **Cross-checks live weather** — correlates temperature and humidity with disease spread risk (OpenWeatherMap or Open-Meteo fallback)
+5. **Looks up treatment guidance** — returns structured agronomic advice only when the diagnosis is sufficiently reliable (`accepted`)
+6. **Generates a downloadable PDF report** — includes the uploaded image, AgriSmart-AI diagnosis, confidence, Top-5 alternatives, severity, weather risk, and advisory
 
 ---
 
@@ -93,21 +29,46 @@ Full per-class precision/recall/F1 breakdown: [`evaluation/classification_report
 git clone <your-repository-url>
 cd <repository-folder>
 pip install -r requirements.txt
+python scripts/download_india_model.py
 ```
 
-### Run inference on a single image
+### Environment Variables (Backend & Frontend)
+1. Copy `.env.example` to `.env` for local backend runs (never commit `.env`):
 ```bash
-python full_pipeline.py path/to/leaf_photo.jpg
+FRONTEND_ORIGIN=http://localhost:5173
+OPENWEATHER_API_KEY=optional_openweather_api_key
+ENABLE_INDIA_MODEL=true
 ```
-
-### Run the web app
+2. For Vercel frontend deployment, copy `frontend/.env.example` and set:
 ```bash
-cd website
-python app.py
+VITE_API_BASE_URL=https://your-render-backend.onrender.com
 ```
-Then open `http://127.0.0.1:5000` in your browser.
 
-> **Note:** Trained model weights (`saved_models/cnn.keras`) and the training dataset are not included in this repo (too large for git). See [Model & Dataset](#-model--dataset) below.
+### Run FastAPI Backend + React Frontend (Dev)
+```bash
+# Terminal 1: FastAPI Backend (port 8000)
+python backend/main.py
+
+# Terminal 2: React + Vite Frontend (port 5173)
+cd frontend
+npm install
+npm run dev
+```
+Then open `http://localhost:5173` in your browser.
+
+### API Endpoints
+- `GET /api/health` (or `GET /health`) — Backend, AgriSmart-AI India model, and CLIP plant gate status
+- `GET /api/models/status` — Detailed status for AgriSmart-AI India (59 crops / 387 classes) and CLIP plant gate
+- `POST /api/predict` (or `POST /predict`) — Runs image validation, CLIP plant gate, AgriSmart-AI India inference, HSV severity estimation, optional weather risk, reliable treatment advisory, and PDF report generation
+
+### Deployment (Render + Vercel)
+- **Backend (Render):** Use [`render.yaml`](render.yaml) (Standard plan recommended for DINOv2 ViT-B/14 + CLIP ViT-B/32 in RAM; set `FRONTEND_ORIGIN` in Render Environment Variables).
+- **Frontend (Vercel):** Deploy `frontend/` with `VITE_API_BASE_URL` pointing to your Render backend URL.
+
+---
+
+## 📁 Historical / Legacy Prototype Notes
+> **Historical Reference:** Earlier repository folders (`website/`, `full_pipeline.py`, `inference/`, `gradcam/`, `evaluation/`, `notebooks/`, `saved_models/`) contain the original Flask/Keras 38-class prototype archived for historical reference only. The active web application uses `backend/main.py` (FastAPI) + `frontend/` (React/Vite) + `model/india/` (AgriSmart-AI India 387-class model).
 
 ---
 
@@ -115,37 +76,29 @@ Then open `http://127.0.0.1:5000` in your browser.
 
 ```
 AgriVision-AI/
-├── inference/            # Preprocessing + prediction
-├── gradcam/              # Grad-CAM explainability
-├── severity/             # Lesion severity estimation
-├── weather/               # Weather-based risk assessment
-├── knowledge_base/       # Disease info: symptoms, treatment, prevention
-├── evaluation/            # Accuracy/metrics scripts & results
-├── notebooks/             # Training / experimentation notebooks
-├── reports/               # PDF report generator
-├── website/                # Flask web app (upload → diagnosis)
-├── full_pipeline.py        # Single entry point tying it all together
+├── backend/              # FastAPI backend (AgriSmart-AI India + CLIP gate)
+├── frontend/             # React + Vite frontend
+├── model/india/          # AgriSmart-AI India DINOv2 ViT-B/14 (59 crops / 387 classes)
+├── model/plant_gate.py   # CLIP ViT-B/32 fail-closed plant gate
+├── severity/             # HSV image-based lesion severity estimation
+├── weather/              # Weather-based risk assessment (OpenWeatherMap / Open-Meteo)
+├── knowledge_base/       # Agronomic treatment & prevention database
+├── reports/              # PDF report generator (ReportLab)
+├── scripts/              # Model weight download & SHA-256 verification
 └── requirements.txt
 ```
+
+> **Historical Folders:** `website/`, `full_pipeline.py`, `inference/`, `gradcam/`, `evaluation/`, `notebooks/`, `preprocessing/`, and `saved_models/` remain in the repository strictly as historical records of the original 38-class prototype and are not used by the active application.
 
 ---
 
 ## 🧰 Tech Stack
-- **Deep Learning:** TensorFlow / Keras (CNN)
-- **Explainability:** Grad-CAM
-- **Computer Vision:** OpenCV
-- **Backend:** Flask
+- **Deep Learning:** PyTorch, `timm` (AgriSmart-AI India DINOv2 ViT-B/14, 59 crops / 387 classes), `transformers` (CLIP Plant Gate)
+- **Computer Vision:** OpenCV (HSV severity estimation)
+- **Backend:** FastAPI + Uvicorn
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS
 - **Reporting:** ReportLab (PDF generation)
-- **External Data:** OpenWeatherMap API
-
----
-
-## 📦 Model & Dataset
-
-This repo ships the pipeline code, not the trained weights or dataset (kept out of git via `.gitignore` due to size). To reproduce:
-1. Train on the [PlantVillage dataset](https://www.kaggle.com/datasets/emmarex/plantdisease) (or your dataset of choice) using `notebooks/`
-2. Place the resulting model at `saved_models/cnn.keras`
-3. Confirm `class_indices.json` matches your training run
+- **External Data:** OpenWeatherMap / Open-Meteo APIs
 
 ---
 

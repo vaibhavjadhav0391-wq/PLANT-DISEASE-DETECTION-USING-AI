@@ -230,7 +230,7 @@ const DEFAULT_THANKS = ["Thank you", "धन्यवाद", "आभार", "S
 
 const DEFAULT_LINKS: FooterLink[] = [
   { caption: "Model and Codebase", label: "github.com/subhashree-2005", href: "https://github.com/subhashree-2005" },
-  { caption: "Dataset Architecture", label: "PlantVillage 38-Class Benchmark", href: "#features" },
+  { caption: "Model Architecture", label: "AgriSmart-AI 59 Crops / 387 Classes", href: "#features" },
 ]
 
 const GRAIN =

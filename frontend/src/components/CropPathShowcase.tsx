@@ -112,10 +112,10 @@ export const CropPathShowcase: React.FC = () => {
           <span>Continuous AI Path Diagnostics</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3" style={{ color: "#F4FBF6" }}>
-          Explore 38 Trained Crop Disease Classes
+          Explore 59 Crops & 387 Trained Classes
         </h2>
         <p className="text-sm max-w-2xl mx-auto leading-relaxed" style={{ color: "#B6CCBF" }}>
-          Drag to slide or scroll down to accelerate. Every specimen is mapped through our deep CNN + Grad-CAM heatmap inference pipeline in real time.
+          Drag to slide or scroll down to accelerate. Every leaf photo is analyzed through our AgriSmart-AI DINOv2 inference and severity estimation pipeline.
         </p>
       </div>
 

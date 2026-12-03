@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   AlertCircle,
   Download,
-  Flame,
   Activity,
   CloudSun,
   ShieldAlert,
@@ -16,6 +15,13 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+const apiUrl = (path?: string | null) => {
+  if (!path) return "";
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  return `${API_BASE}${path.startsWith("/") ? "" : "/"}${path}`;
+};
+
 interface DiseaseDetectionProps {
   onBackToHome: () => void;
   language: string;
@@ -23,7 +29,6 @@ interface DiseaseDetectionProps {
 
 export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
   onBackToHome,
-  language,
 }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -92,7 +97,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
-    } catch (err: any) {
+    } catch {
       setError("Camera permission denied or camera device not found.");
       setIsCameraActive(false);
     }
@@ -142,7 +147,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
 
     setIsLoading(true);
     setError(null);
-    setLoadingStep("Extracting morphological leaf patterns...");
+    setLoadingStep("Validating plant leaf photo...");
 
     const formData = new FormData();
     formData.append("image", selectedFile);
@@ -152,11 +157,10 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
     }
 
     try {
-      setTimeout(() => setLoadingStep("Running 38-class CNN neural inference..."), 600);
-      setTimeout(() => setLoadingStep("Computing Grad-CAM explainability heatmap..."), 1400);
-      setTimeout(() => setLoadingStep("Analyzing severity & correlating live weather risk..."), 2200);
+      setTimeout(() => setLoadingStep("Running AgriSmart-AI India (59 crops / 387 classes)..."), 600);
+      setTimeout(() => setLoadingStep("Analyzing severity, weather risk & generating PDF report..."), 1600);
 
-      const response = await fetch("/predict", {
+      const response = await fetch(apiUrl("/api/predict"), {
         method: "POST",
         body: formData,
         headers: {
@@ -192,6 +196,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
   const severityPercent =
     result?.severity?.severity_percent ?? result?.severity?.affected_percent;
   const isSevere = severityLabel?.toLowerCase().includes("severe");
+  const isAccepted = result?.prediction_status === "accepted" && !result?.uncertain;
 
   const renderFieldContent = (value: unknown, fallback: string) => {
     if (Array.isArray(value) && value.length > 0) {
@@ -229,7 +234,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
 
         <div className="flex items-center gap-2 text-xs" style={{ color: "#22C55E" }}>
           <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: "#22C55E" }} />
-          <span>Active Backend Engine</span>
+          <span>AgriSmart-AI India Engine (387 Classes)</span>
         </div>
       </div>
 
@@ -239,7 +244,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
           Analyze Your Plant
         </h1>
         <p className="text-sm leading-relaxed" style={{ color: "#B6CCBF" }}>
-          Upload a clear photograph of an infected leaf or open your camera to receive immediate AI diagnosis, Grad-CAM visualization, and agronomic treatment.
+          Upload a clear photograph of a crop leaf or open your camera to receive AgriSmart-AI diagnosis across 59 crops, damage severity, weather risk, and agronomic advisory.
         </p>
       </div>
 
@@ -254,7 +259,6 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             borderStyle: "solid",
           }}
         >
-          {/* Rule 8: Error uses red #EF4444 */}
           {error && (
             <div
               className="mb-6 p-4 rounded-xl flex items-start gap-3 text-xs sm:text-sm"
@@ -414,7 +418,6 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             </button>
           </div>
 
-          {/* Rule 4: Main Analyze CTA uses #22C55E with #04130B text */}
           <button
             onClick={runAnalysis}
             disabled={!selectedFile || isLoading}
@@ -448,10 +451,10 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
         </div>
       )}
 
-      {/* Results Section */}
+      {/* Results Section (AgriSmart-AI India Only) */}
       {result && (
         <div className="space-y-8 animate-in fade-in duration-500">
-          {result.uncertain && (
+          {!isAccepted && (
             <div
               className="p-4 rounded-2xl flex items-start gap-3 text-xs sm:text-sm"
               style={{
@@ -465,11 +468,12 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               <AlertCircle className="w-5 h-5 text-[#FBBF24] shrink-0 mt-0.5" />
               <span>
                 {result.validation_message ||
-                  `Uncertain prediction (confidence ${result.prediction?.confidence}%). Try capturing a clearer photo of a single leaf in good daylight with a plain background.`}
+                  `Uncertain prediction (confidence ${result.prediction?.confidence}%). Capture a clearer photo of a single leaf in good daylight before acting on any diagnosis.`}
               </span>
             </div>
           )}
-          {/* Result Banner */}
+
+          {/* Result Banner: Predicted Crop, Disease, AgriSmart-AI Confidence, Prediction Status & PDF Download */}
           <div
             className="p-6 sm:p-8 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl"
             style={{
@@ -483,40 +487,39 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               <div className="flex items-center gap-2.5 mb-2">
                 <span
                   className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: result.uncertain ? "#FBBF24" : "#22C55E" }}
+                  style={{ backgroundColor: isAccepted ? "#22C55E" : "#FBBF24" }}
                 />
                 <span
                   className="text-xs uppercase font-bold tracking-wider"
-                  style={{ color: result.uncertain ? "#FBBF24" : "#22C55E" }}
+                  style={{ color: isAccepted ? "#22C55E" : "#FBBF24" }}
                 >
-                  {result.uncertain ? "Uncertain Diagnosis — Retake Recommended" : "Diagnosis Complete · Accepted"}
+                  Prediction Status: {isAccepted ? "Accepted" : "Uncertain"}
                 </span>
               </div>
-              {/* Rule 7: Disease result labels use amber #FBBF24 */}
+
               <h2 className="text-2xl sm:text-3xl font-extrabold mb-2" style={{ color: "#F4FBF6" }}>
-                {result.uncertain
-                  ? "Uncertain Leaf Condition"
-                  : result.prediction?.display_name || result.prediction?.class}
+                {isAccepted
+                  ? result.prediction?.display_name || result.prediction?.class
+                  : "Uncertain Leaf Condition"}
               </h2>
+
               <p className="text-xs sm:text-sm" style={{ color: "#B6CCBF" }}>
-                {result.uncertain ? (
-                  <>
-                    Tentative top match: <strong style={{ color: "#FBBF24" }}>{result.prediction?.display_name || result.prediction?.class}</strong>
-                    {result.prediction?.prediction_gap_percent != null && (
-                      <> • Top-2 gap: <strong style={{ color: "#F4FBF6" }}>{result.prediction.prediction_gap_percent}%</strong></>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    Plant: <strong style={{ color: "#F4FBF6" }}>{result.prediction?.plant}</strong> •
-                    Detected Condition: <strong style={{ color: "#FBBF24" }}>{result.prediction?.disease}</strong>
-                  </>
+                Predicted Crop: <strong style={{ color: "#F4FBF6" }}>{result.prediction?.plant}</strong> •{" "}
+                Predicted Disease:{" "}
+                <strong style={{ color: "#FBBF24" }}>
+                  {isAccepted
+                    ? result.prediction?.disease
+                    : `${result.prediction?.disease} (Tentative)`}
+                </strong>
+                {result.prediction?.crop_ambiguous && (
+                  <span className="ml-2 text-xs" style={{ color: "#FBBF24" }}>
+                    • Close crop alternatives detected
+                  </span>
                 )}
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-              {/* Rule 9: Confidence badge uses primary green with 15% opacity background */}
               <div
                 className="px-5 py-3 rounded-2xl text-center"
                 style={{
@@ -527,20 +530,19 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 }}
               >
                 <div className="text-[11px] font-semibold uppercase" style={{ color: "#22C55E" }}>
-                  Softmax Confidence
+                  AgriSmart-AI Confidence
                 </div>
                 <div className="text-2xl font-black" style={{ color: "#F4FBF6" }}>
                   {result.prediction?.confidence}%
                 </div>
                 <div className="text-[10px]" style={{ color: "#B6CCBF" }}>
-                  Model probability · not guaranteed accuracy
+                  Softmax score · not guaranteed accuracy
                 </div>
               </div>
 
-              {/* Rule 4: Download PDF Report button uses #22C55E with #04130B text */}
               {result.pdf_url && (
                 <a
-                  href={result.pdf_url}
+                  href={apiUrl(result.pdf_url)}
                   download
                   className="glow-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider cursor-pointer"
                 >
@@ -551,9 +553,9 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             </div>
           </div>
 
-          {/* Diagnostic Imagery: Original Leaf vs Grad-CAM Explainability */}
+          {/* Image Preview & Top 5 Alternative Predictions */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Original Leaf */}
+            {/* Image Preview */}
             <div
               className="p-6 rounded-2xl"
               style={{
@@ -566,25 +568,25 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "#F4FBF6" }}>
                   <Leaf className="w-4 h-4 text-[#22C55E]" />
-                  <span>Captured Leaf Photo</span>
+                  <span>Uploaded Leaf Image</span>
                 </div>
-                <span className="text-xs font-mono" style={{ color: "#22C55E" }}>Original</span>
+                <span className="text-xs font-mono" style={{ color: "#22C55E" }}>Preview</span>
               </div>
               <div
                 className="rounded-xl overflow-hidden aspect-video flex items-center justify-center"
                 style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
               >
                 <img
-                  src={result.uploaded_image_url}
-                  alt="Original Plant"
+                  src={apiUrl(result.uploaded_image_url)}
+                  alt="Uploaded Leaf"
                   className="w-full h-full object-contain"
                 />
               </div>
             </div>
 
-            {/* Grad-CAM Heatmap (Rule 7: amber for Grad-CAM icon and label) */}
+            {/* Top 5 Alternative Predictions */}
             <div
-              className="p-6 rounded-2xl"
+              className="p-6 rounded-2xl flex flex-col justify-between"
               style={{
                 backgroundColor: "#0F2A1E",
                 borderColor: "#1F4A35",
@@ -592,37 +594,40 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 borderStyle: "solid",
               }}
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "#F4FBF6" }}>
-                  <Flame className="w-4 h-4 text-[#FBBF24]" />
-                  <span>Grad-CAM Explainable AI Heatmap</span>
-                </div>
-                <span className="text-xs font-mono" style={{ color: "#FBBF24" }}>Visual Evidence</span>
-              </div>
-              <div
-                className="rounded-xl overflow-hidden aspect-video flex items-center justify-center"
-                style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
-              >
-                {result.gradcam?.url ? (
-                  <img
-                    src={result.gradcam.url}
-                    alt="Grad-CAM Visualization"
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="text-xs p-6 text-center" style={{ color: "#B6CCBF" }}>
-                    {result.gradcam_error
-                      ? `Grad-CAM unavailable: ${result.gradcam_error}`
-                      : result.gradcam?.note || "Grad-CAM visualization unavailable for this image."}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "#F4FBF6" }}>
+                    <Layers className="w-4 h-4 text-[#22C55E]" />
+                    <span>Top 5 Alternative Predictions</span>
                   </div>
-                )}
+                  <span className="text-xs font-mono" style={{ color: "#22C55E" }}>
+                    387 Classes
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {(result.prediction?.top_k || []).slice(0, 5).map((item: any, idx: number) => (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-xl flex items-center justify-between gap-3"
+                      style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
+                    >
+                      <span className="text-xs sm:text-sm truncate" style={{ color: "#F4FBF6" }}>
+                        {idx + 1}. {item.display_name || item.class}
+                      </span>
+                      <span className="font-mono text-xs sm:text-sm font-bold shrink-0" style={{ color: "#22C55E" }}>
+                        {item.confidence}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Severity & Weather Correlation Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Severity Card: Rule 7 amber for badge, Rule 8 red ONLY if severe */}
+          {/* Disease Severity & Weather Risk */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Disease Severity (HSV image processing, clearly separate from model confidence) */}
             <div
               className="p-6 rounded-2xl"
               style={{
@@ -634,7 +639,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             >
               <div className="flex items-center gap-2 text-sm font-bold mb-3" style={{ color: "#F4FBF6" }}>
                 <Activity className="w-4 h-4" style={{ color: isSevere ? "#EF4444" : "#FBBF24" }} />
-                <span>Damage Severity</span>
+                <span>Disease Severity</span>
               </div>
               <div
                 className="text-2xl font-black mb-1"
@@ -643,12 +648,12 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 {severityLabel || "Healthy / Very Low"}
               </div>
               <div className="text-xs mb-4" style={{ color: "#B6CCBF" }}>
-                Affected Area:{" "}
+                Affected Leaf Area:{" "}
                 <strong style={{ color: "#F4FBF6" }}>
                   {severityPercent != null ? `${severityPercent}%` : "Unavailable"}
                 </strong>
                 <div className="text-[10px] mt-1 opacity-80">
-                  HSV image-processing estimate (not predicted by EfficientNet-B0)
+                  HSV color-threshold image estimate (separate from AgriSmart-AI model confidence)
                 </div>
               </div>
               <div
@@ -693,44 +698,15 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               )}
               <p className="text-xs leading-relaxed" style={{ color: "#B6CCBF" }}>
                 {result.weather_risk?.note ||
-                  result.weather_risk?.advisory ||
                   (result.weather_error
                     ? `Live weather unavailable (${result.weather_error}).`
                     : "Allow browser location access to correlate live local temperature and humidity with disease spread risk.")}
               </p>
             </div>
-
-            {/* Differential Diagnoses */}
-            <div
-              className="p-6 rounded-2xl"
-              style={{
-                backgroundColor: "#0F2A1E",
-                borderColor: "#1F4A35",
-                borderWidth: "1px",
-                borderStyle: "solid",
-              }}
-            >
-              <div className="flex items-center gap-2 text-sm font-bold mb-3" style={{ color: "#F4FBF6" }}>
-                <Layers className="w-4 h-4 text-[#22C55E]" />
-                <span>Top Differential Diagnoses</span>
-              </div>
-              <div className="space-y-2">
-                {result.prediction?.top_k?.map((item: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between text-xs">
-                    <span className="truncate max-w-[170px]" style={{ color: "#B6CCBF" }}>
-                      {item.display_name || item.class}
-                    </span>
-                    <span className="font-mono font-bold" style={{ color: "#22C55E" }}>
-                      {item.confidence}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
 
-          {/* Structured Agronomy Knowledge Base & Guidance */}
-          {result.disease_info && (
+          {/* Treatment Advisory (only when prediction is accepted/sufficiently reliable) */}
+          {isAccepted && result.disease_info ? (
             <div
               className="p-6 sm:p-8 rounded-3xl"
               style={{
@@ -740,122 +716,123 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 borderStyle: "solid",
               }}
             >
-              <div className="flex items-center gap-2 text-base font-bold mb-6" style={{ color: "#F4FBF6" }}>
-                <ShieldAlert className="w-5 h-5 text-[#22C55E]" />
-                <span>Agronomic Advisory & Treatment Protocol</span>
+              <div className="flex items-center justify-between gap-2 mb-6">
+                <div className="flex items-center gap-2 text-base font-bold" style={{ color: "#F4FBF6" }}>
+                  <ShieldAlert className="w-5 h-5 text-[#22C55E]" />
+                  <span>Treatment Advisory</span>
+                </div>
+                {result.disease_info.note && (
+                  <span className="text-xs" style={{ color: "#FBBF24" }}>
+                    {result.disease_info.note}
+                  </span>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-                {/* Symptoms & Cause */}
-                <div
-                  className="p-5 rounded-2xl"
-                  style={{
-                    backgroundColor: "#07130E",
-                    borderColor: "#1F4A35",
-                    borderWidth: "1px",
-                    borderStyle: "solid",
-                  }}
-                >
-                  <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                    Symptoms & Pathology
-                  </h4>
-                  <div className="mb-3">
-                    {renderFieldContent(
-                      result.disease_info.symptoms || result.disease_info.cause,
-                      "Characteristic foliar spotting, lesion spread, and discoloration."
-                    )}
-                  </div>
-                  {result.disease_info.cause && (
-                    <div className="text-xs" style={{ color: "#B6CCBF" }}>
-                      <strong style={{ color: "#F4FBF6" }}>Causal Agent:</strong> {result.disease_info.cause}
-                    </div>
-                  )}
-                </div>
-
-                {/* Chemical Treatment */}
-                <div
-                  className="p-5 rounded-2xl"
-                  style={{
-                    backgroundColor: "#07130E",
-                    borderColor: "#1F4A35",
-                    borderWidth: "1px",
-                    borderStyle: "solid",
-                  }}
-                >
-                  <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                    Chemical Control / Fungicide
-                  </h4>
-                  <div className="mb-3">
-                    {renderFieldContent(
-                      result.disease_info.treatment || result.disease_info.chemical_treatment,
-                      "Apply targeted copper-based fungicide or systemic spray as per local agriculture university guidelines."
-                    )}
-                  </div>
-                  {result.disease_info.pesticide && (
-                    <div className="text-xs" style={{ color: "#B6CCBF" }}>
-                      <strong style={{ color: "#F4FBF6" }}>Recommended Agent:</strong> {result.disease_info.pesticide}
-                    </div>
-                  )}
-                </div>
-
-                {/* Organic Treatment */}
-                <div
-                  className="p-5 rounded-2xl"
-                  style={{
-                    backgroundColor: "#07130E",
-                    borderColor: "#1F4A35",
-                    borderWidth: "1px",
-                    borderStyle: "solid",
-                  }}
-                >
-                  <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                    Organic / Biological Solutions (सेंद्रिय उपाय)
-                  </h4>
-                  {renderFieldContent(
-                    result.disease_info.organic || result.disease_info.organic_treatment,
-                    "Neem oil foliar spray (5ml/L) and Trichoderma viride root drenching."
-                  )}
-                </div>
-
-                {/* Prevention */}
-                <div
-                  className="p-5 rounded-2xl"
-                  style={{
-                    backgroundColor: "#07130E",
-                    borderColor: "#1F4A35",
-                    borderWidth: "1px",
-                    borderStyle: "solid",
-                  }}
-                >
-                  <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                    Preventative Crop Care
-                  </h4>
-                  <div className="mb-3">
-                    {renderFieldContent(
-                      result.disease_info.prevention,
-                      "Maintain plant spacing for aeration, avoid overhead sprinkler irrigation, and rotate crops annually."
-                    )}
-                  </div>
-                  {(result.disease_info.fertilizer || result.disease_info.watering) && (
-                    <div className="text-xs space-y-1" style={{ color: "#B6CCBF" }}>
-                      {result.disease_info.fertilizer && (
-                        <div>
-                          <strong style={{ color: "#F4FBF6" }}>Fertilizer:</strong> {result.disease_info.fertilizer}
-                        </div>
-                      )}
-                      {result.disease_info.watering && (
-                        <div>
-                          <strong style={{ color: "#F4FBF6" }}>Watering:</strong> {result.disease_info.watering}
-                        </div>
+              {result.disease_info.symptoms || result.disease_info.treatment || result.disease_info.prevention ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                  <div
+                    className="p-5 rounded-2xl"
+                    style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
+                  >
+                    <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
+                      Symptoms & Pathology
+                    </h4>
+                    <div className="mb-3">
+                      {renderFieldContent(
+                        result.disease_info.symptoms || result.disease_info.cause,
+                        "Inspect leaves for characteristic lesions and discoloration."
                       )}
                     </div>
-                  )}
+                    {result.disease_info.cause && (
+                      <div className="text-xs" style={{ color: "#B6CCBF" }}>
+                        <strong style={{ color: "#F4FBF6" }}>Causal Agent:</strong> {result.disease_info.cause}
+                      </div>
+                    )}
+                  </div>
+
+                  <div
+                    className="p-5 rounded-2xl"
+                    style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
+                  >
+                    <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
+                      Management & Fungicide
+                    </h4>
+                    <div className="mb-3">
+                      {renderFieldContent(
+                        result.disease_info.treatment,
+                        "Consult local agricultural extension guidelines before chemical application."
+                      )}
+                    </div>
+                    {result.disease_info.pesticide && (
+                      <div className="text-xs" style={{ color: "#B6CCBF" }}>
+                        <strong style={{ color: "#F4FBF6" }}>Recommended Agent:</strong> {result.disease_info.pesticide}
+                      </div>
+                    )}
+                  </div>
+
+                  <div
+                    className="p-5 rounded-2xl"
+                    style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
+                  >
+                    <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
+                      Organic / Biological Solutions (सेंद्रिय उपाय)
+                    </h4>
+                    {renderFieldContent(
+                      result.disease_info.organic,
+                      "Use field sanitation and approved biological controls."
+                    )}
+                  </div>
+
+                  <div
+                    className="p-5 rounded-2xl"
+                    style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
+                  >
+                    <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
+                      Preventative Crop Care
+                    </h4>
+                    <div className="mb-3">
+                      {renderFieldContent(
+                        result.disease_info.prevention,
+                        "Maintain plant spacing, avoid overhead irrigation, and practice crop rotation."
+                      )}
+                    </div>
+                    {(result.disease_info.fertilizer || result.disease_info.watering) && (
+                      <div className="text-xs space-y-1" style={{ color: "#B6CCBF" }}>
+                        {result.disease_info.fertilizer && (
+                          <div>
+                            <strong style={{ color: "#F4FBF6" }}>Fertilizer:</strong> {result.disease_info.fertilizer}
+                          </div>
+                        )}
+                        {result.disease_info.watering && (
+                          <div>
+                            <strong style={{ color: "#F4FBF6" }}>Watering:</strong> {result.disease_info.watering}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <p className="text-xs sm:text-sm" style={{ color: "#B6CCBF" }}>
+                  {result.disease_info.note}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div
+              className="p-6 rounded-2xl text-xs sm:text-sm"
+              style={{
+                backgroundColor: "#0F2A1E",
+                border: "1px solid #FBBF24",
+                color: "#B6CCBF",
+              }}
+            >
+              <strong style={{ color: "#FBBF24" }}>Treatment Advisory Withheld:</strong>{" "}
+              Because the prediction status is <strong>Uncertain</strong>, specific treatment recommendations are not shown. Please upload a clearer close-up photo or consult an agricultural expert.
             </div>
           )}
 
-          {/* Rule 4: Scan Another Leaf uses #22C55E with #04130B text */}
+          {/* Scan Another Leaf */}
           <div className="text-center pt-4">
             <button
               onClick={clearSelection}

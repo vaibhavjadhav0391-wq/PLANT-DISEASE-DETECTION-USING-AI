@@ -12,12 +12,12 @@ interface BrandSliderProps {
 }
 
 const PARTNER_BADGES = [
-  { name: "PlantVillage Dataset", icon: <Database className="w-4 h-4 text-[#22C55E]" />, desc: "38 Plant Classes" },
-  { name: "TensorFlow 2.15+", icon: <Cpu className="w-4 h-4 text-[#FBBF24]" />, desc: "Deep CNN Weights" },
-  { name: "Grad-CAM Explainable AI", icon: <Microscope className="w-4 h-4 text-[#BEF264]" />, desc: "Visual Attention Heatmaps" },
-  { name: "OpenWeatherMap API", icon: <CloudSun className="w-4 h-4 text-[#22C55E]" />, desc: "Live Weather Correlation" },
+  { name: "AgriSmart-AI India", icon: <Database className="w-4 h-4 text-[#22C55E]" />, desc: "59 Crops · 387 Classes" },
+  { name: "PyTorch + DINOv2", icon: <Cpu className="w-4 h-4 text-[#FBBF24]" />, desc: "ViT-B/14 Backbone" },
+  { name: "CLIP Plant Gate", icon: <Microscope className="w-4 h-4 text-[#BEF264]" />, desc: "Fail-Closed Validation" },
+  { name: "OpenWeather & Open-Meteo", icon: <CloudSun className="w-4 h-4 text-[#22C55E]" />, desc: "Live Weather Correlation" },
   { name: "Smart Agronomy", icon: <Leaf className="w-4 h-4 text-[#22C55E]" />, desc: "Organic & Chemical Remedies" },
-  { name: "ISO Agri-Standard", icon: <ShieldCheck className="w-4 h-4 text-[#22C55E]" />, desc: "Verified Pipeline" },
+  { name: "Severity & PDF", icon: <ShieldCheck className="w-4 h-4 text-[#22C55E]" />, desc: "Farmer-Ready Reports" },
 ]
 
 export default function BrandSlider({ brandList }: BrandSliderProps) {

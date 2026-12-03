@@ -30,7 +30,7 @@ export const defaultTechLogos: Logo[] = [
   },
   {
     image: "https://cdn.21st.dev/assets/localized/91d1c562d12ba69aa7525d3782c6c6223b90e302073d59769dfce665ab9a83b7.svg",
-    name: "Grad-CAM Heatmaps",
+    name: "CLIP Plant Gate",
   },
   {
     image: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg",
@@ -46,17 +46,17 @@ export const defaultTechLogos: Logo[] = [
   },
   {
     image: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg",
-    name: "FastAPI / Flask",
+    name: "FastAPI Engine",
   },
   {
     image: "https://cdn.21st.dev/assets/localized/d824c259df6b2b2962fbef96e68a6877cab689b19246e3dc34ac9e7b144d32bd.svg",
-    name: "PlantVillage 54k Dataset",
+    name: "AgriSmart-AI 387 Classes",
   },
 ];
 
 export default function LogoCloudMarquee({
   title = "Built with Industry-Leading AI Technologies",
-  description = "Engineered with dual-stream deep neural networks, Grad-CAM visual pathology maps, live meteorological risk correlation, and real-time GPU accelerated inference.",
+  description = "Engineered with AgriSmart-AI DINOv2 ViT-B/14 (59 crops / 387 classes), CLIP zero-shot plant validation, HSV severity estimation, and live meteorological risk correlation.",
   data = defaultTechLogos,
   className,
 }: LogoCloudMarqueeProps) {

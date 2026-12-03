@@ -1,20 +1,25 @@
 """
 backend/main.py
 ---------------
-FastAPI backend integrating the pretrained AgriSmart-AI EfficientNet-B0 model,
-CLIP zero-shot plant gate, PyTorch Grad-CAM, HSV image-based severity estimation,
-real weather risk lookup, agronomic knowledge base, and PDF report generation.
+FastAPI backend powered exclusively by AgriSmart-AI India (DINOv2 ViT-B/14,
+59 crops / 387 classes), paired with CLIP ViT-B/32 fail-closed plant gate,
+HSV image-based severity estimation, live weather risk, agronomic advisory,
+and downloadable PDF report generation.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 import sys
+import threading
 from typing import Optional
 import uuid
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,50 +29,54 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from gradcam.efficientnet_gradcam import generate_gradcam_overlay  # noqa: E402
-from model.plant_gate import get_plant_gate  # noqa: E402
-from model.predict import (  # noqa: E402
-    CHECKPOINT_PATH,
-    LABELS_PATH,
-    load_model,
-    predict as predict_efficientnet,
+load_dotenv(BASE_DIR / ".env")
+
+from backend.india_model_service import (  # noqa: E402
+    get_india_model_status,
+    is_india_model_available,
+    predict_india,
+    warmup_india_model,
 )
+from model.plant_gate import get_plant_gate  # noqa: E402
 from reports.pdf_report_generator import generate_pdf_report  # noqa: E402
 from severity.severity_estimation import estimate_severity  # noqa: E402
 from weather.weather_risk import assess_disease_risk, get_weather  # noqa: E402
 
 UPLOAD_DIR = BASE_DIR / "website" / "static" / "uploads"
 PDF_DIR = BASE_DIR / "website" / "static" / "reports"
-OUTPUT_DIR = BASE_DIR / "outputs"
 STATIC_DIR = BASE_DIR / "website" / "static"
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 KNOWLEDGE_BASE_PATH = BASE_DIR / "knowledge_base" / "disease_database.json"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 PDF_DIR.mkdir(parents=True, exist_ok=True)
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 MIN_WIDTH = 100
 MIN_HEIGHT = 100
-MIN_CONFIDENCE = 0.60
-MIN_TOP1_TOP2_GAP = 0.20
 
-_CHECKPOINT_CANDIDATES = [
-    BASE_DIR / "model" / "checkpoints" / "generalized_model.pth",
-    BASE_DIR / "model" / "checkpoints" / "best_model.pth",
-]
+# Serializes PyTorch CPU inference calls to prevent OpenMP thread contention
+_TORCH_LOCK = threading.Lock()
 
-
-def _active_checkpoint_path() -> Path:
-    for candidate in _CHECKPOINT_CANDIDATES:
-        if candidate.exists():
-            return candidate
-    return CHECKPOINT_PATH
+_CROP_ALIASES = {
+    "corn maize": "corn",
+    "maize": "corn",
+    "pepper bell": "bell pepper",
+    "brinjal eggplant": "brinjal",
+    "eggplant": "brinjal",
+}
 
 
-def _is_model_available() -> bool:
-    return _active_checkpoint_path().exists() and LABELS_PATH.exists()
+def _clean_text(value: Optional[str]) -> str:
+    if not value:
+        return ""
+    cleaned = re.sub(r"[_\-,()]+", " ", value.lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _norm_crop(value: Optional[str]) -> str:
+    c = _clean_text(value)
+    return _CROP_ALIASES.get(c, c)
 
 
 def _load_knowledge_base() -> dict:
@@ -77,23 +86,19 @@ def _load_knowledge_base() -> dict:
         return json.load(f)
 
 
-def _humanize_class_name(class_name: str) -> dict:
-    if "___" in class_name:
-        plant_raw, disease_raw = class_name.split("___", 1)
-    else:
-        plant_raw, disease_raw = class_name, ""
-
-    plant = plant_raw.replace("_", " ").replace(",", "").strip()
-    disease = disease_raw.replace("_", " ").strip()
-
-    if disease.lower() == "healthy":
-        display = f"Healthy {plant} Leaf"
-    elif disease:
-        display = f"{plant} — {disease}"
-    else:
-        display = plant
-
-    return {"plant": plant, "disease": disease or "Healthy", "display": display}
+def _lookup_kb_entry(kb: dict, crop: Optional[str], disease: Optional[str]) -> Optional[dict]:
+    """Matches normalized (crop, disease) against entries in disease_database.json."""
+    target_crop = _norm_crop(crop)
+    target_dis = _clean_text(disease)
+    if not target_crop or not target_dis:
+        return None
+    for key, val in kb.items():
+        if "___" not in key:
+            continue
+        k_crop, k_dis = key.split("___", 1)
+        if _norm_crop(k_crop) == target_crop and _clean_text(k_dis) == target_dis:
+            return val
+    return None
 
 
 def _validate_image_quality(image_path: Path) -> Optional[dict]:
@@ -141,53 +146,80 @@ def _validate_image_quality(image_path: Path) -> Optional[dict]:
     return None
 
 
+def _parse_coords(lat: Optional[str], lon: Optional[str]) -> tuple[Optional[float], Optional[float]]:
+    try:
+        if lat not in (None, "") and lon not in (None, ""):
+            return float(lat), float(lon)
+    except ValueError:
+        pass
+    return None, None
+
+
 app = FastAPI(
-    title="AgriVision + AgriSmart-AI API",
-    description="Plant disease detection powered by AgriSmart-AI EfficientNet-B0 and CLIP plant gate.",
-    version="2.0.0",
+    title="AgriVision AI — Crop Disease Detection API",
+    description="Plant disease diagnosis powered by AgriSmart-AI India (DINOv2 ViT-B/14, 59 crops / 387 classes).",
+    version="4.0.0",
 )
+
+_frontend_origin = os.getenv("FRONTEND_ORIGIN", "").strip()
+if _frontend_origin:
+    _allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173"] + [
+        o.strip() for o in _frontend_origin.split(",") if o.strip()
+    ]
+else:
+    _allowed_origins = ["*"]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.mount("/outputs", StaticFiles(directory=str(OUTPUT_DIR)), name="outputs")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 if (FRONTEND_DIST / "assets").exists():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
 
 
-@app.get("/health")
-def health():
-    ckpt = _active_checkpoint_path()
-    model_ready = _is_model_available()
-    classes_count = 0
-    if LABELS_PATH.exists():
-        with LABELS_PATH.open("r", encoding="utf-8") as f:
-            classes_count = len(json.load(f))
+@app.on_event("startup")
+def startup_warmup():
+    warmup_india_model()
+    get_plant_gate()
 
+
+@app.get("/health")
+@app.get("/api/health")
+def health():
+    india_status = get_india_model_status()
     gate_ready = get_plant_gate() is not None
+    ready = india_status["ready"]
     return {
-        "status": "healthy" if model_ready else "model_not_ready",
-        "model_ready": model_ready,
+        "status": "healthy" if ready else "model_not_ready",
+        "model_ready": ready,
+        "india_model_ready": ready,
+        "india_crops_count": india_status["crops_count"],
+        "india_classes_count": india_status["classes_count"],
         "plant_gate_ready": gate_ready,
-        "architecture": "EfficientNet-B0 (AgriSmart-AI)",
+        "architecture": india_status["backbone"],
         "plant_gate": "CLIP ViT-B/32 zero-shot",
-        "classes_count": classes_count,
-        "checkpoint_path": str(ckpt) if ckpt.exists() else None,
     }
 
 
-async def _handle_predict(
-    upload: UploadFile,
-    lat: Optional[str] = None,
-    lon: Optional[str] = None,
-):
-    filename = upload.filename or ""
+@app.get("/api/models/status")
+def models_status():
+    return {
+        "active_engine": "agrismart_india",
+        "agrismart_india": get_india_model_status(),
+        "plant_gate": {
+            "ready": get_plant_gate() is not None,
+            "model": "CLIP ViT-B/32 zero-shot",
+        },
+    }
+
+
+async def _handle_predict(upload: UploadFile, lat: Optional[str] = None, lon: Optional[str] = None):
+    filename = upload.filename or "leaf.jpg"
     suffix = Path(filename).suffix.lower()
     if suffix not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -195,7 +227,7 @@ async def _handle_predict(
             detail="Invalid file format. Please upload a PNG, JPG, JPEG, or WEBP image.",
         )
 
-    if not _is_model_available():
+    if not is_india_model_available():
         return JSONResponse(
             status_code=200,
             content={
@@ -203,8 +235,8 @@ async def _handle_predict(
                 "status": "model_not_ready",
                 "prediction_status": "model_not_ready",
                 "message": (
-                    "The pretrained EfficientNet-B0 checkpoint is missing. "
-                    "Run 'python scripts/download_model.py' first."
+                    "The AgriSmart-AI India checkpoint is missing or disabled. "
+                    "Run 'python scripts/download_india_model.py' and set ENABLE_INDIA_MODEL=true."
                 ),
             },
         )
@@ -212,20 +244,16 @@ async def _handle_predict(
     unique_stem = uuid.uuid4().hex
     save_name = f"{unique_stem}{suffix}"
     save_path = UPLOAD_DIR / save_name
-
-    content = await upload.read()
-    save_path.write_bytes(content)
+    image_bytes = await upload.read()
+    save_path.write_bytes(image_bytes)
 
     # 1. Image readability & quality checks
     quality_rejection = _validate_image_quality(save_path)
     if quality_rejection is not None:
         save_path.unlink(missing_ok=True)
-        return JSONResponse(
-            status_code=200,
-            content={"success": False, **quality_rejection},
-        )
+        return JSONResponse(status_code=200, content={"success": False, **quality_rejection})
 
-    # 2. Fail-closed CLIP zero-shot Plant Gate
+    # 2. Fail-closed CLIP zero-shot plant gate
     gate = get_plant_gate()
     if gate is None:
         save_path.unlink(missing_ok=True)
@@ -237,14 +265,13 @@ async def _handle_predict(
                 "status": "validation_service_unavailable",
                 "prediction_status": "rejected",
                 "reason": "plant_gate_unavailable",
-                "message": (
-                    "The CLIP plant validation layer could not be loaded, so diagnosis was "
-                    "safely refused (fail-closed)."
-                ),
+                "message": "The CLIP plant validation layer could not be loaded (fail-closed).",
             },
         )
 
-    gate_result = gate.classify(save_path)
+    with _TORCH_LOCK:
+        gate_result = gate.classify(save_path)
+
     if not gate_result["is_plant"]:
         save_path.unlink(missing_ok=True)
         return JSONResponse(
@@ -264,122 +291,103 @@ async def _handle_predict(
             },
         )
 
-    # 3. EfficientNet-B0 pretrained inference
-    class_label, confidence, top_predictions = predict_efficientnet(save_path, top_k=3)
-    _, classes = load_model()
-    pred_index = classes.index(class_label)
+    lat_val, lon_val = _parse_coords(lat, lon)
 
-    top1_conf = top_predictions[0]["confidence"]
-    top2_conf = top_predictions[1]["confidence"] if len(top_predictions) > 1 else 0.0
-    prediction_gap = top1_conf - top2_conf
-    is_reliable = top1_conf >= MIN_CONFIDENCE and prediction_gap >= MIN_TOP1_TOP2_GAP
+    def _run_india():
+        with _TORCH_LOCK:
+            return predict_india(save_path)
 
+    def _run_severity():
+        try:
+            sev = estimate_severity(str(save_path))
+            sev["method"] = "HSV color-threshold image processing (independent of AgriSmart-AI)"
+            return sev
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    def _run_weather():
+        if lat_val is None or lon_val is None:
+            return None, None, None
+        try:
+            w = get_weather(lat_val, lon_val)
+            return w, assess_disease_risk(w), None
+        except Exception as exc:
+            return None, None, str(exc)
+
+    # 3. Run AgriSmart-AI inference in parallel with severity & optional weather
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        fut_india = pool.submit(_run_india)
+        fut_severity = pool.submit(_run_severity)
+        fut_weather = pool.submit(_run_weather)
+
+        india_res = fut_india.result()
+        severity_res = fut_severity.result()
+        weather_res, weather_risk_res, weather_err = fut_weather.result()
+
+    if not india_res.get("available"):
+        save_path.unlink(missing_ok=True)
+        return JSONResponse(
+            status_code=200,
+            content={
+                "success": False,
+                "status": india_res.get("status", "error"),
+                "prediction_status": india_res.get("status", "error"),
+                "message": india_res.get("message") or "AgriSmart-AI inference failed.",
+            },
+        )
+
+    pred_status = india_res["status"]  # "accepted" or "uncertain"
+    is_reliable = pred_status == "accepted"
+
+    prediction_payload = {
+        "engine": "AgriSmart-AI India (DINOv2 ViT-B/14 · 59 Crops / 387 Classes)",
+        "class": india_res["class"],
+        "plant": india_res["crop"],
+        "disease": india_res["disease"],
+        "healthy": india_res["healthy"],
+        "crop_has_healthy_class": india_res["crop_has_healthy_class"],
+        "display_name": india_res["display_name"],
+        "confidence": india_res["confidence"],
+        "confidence_score": india_res["confidence_score"],
+        "prediction_gap_percent": india_res["prediction_gap_percent"],
+        "crop_confidence_percent": india_res["crop_confidence_percent"],
+        "crop_ambiguous": india_res["crop_ambiguous"],
+        "top_k": india_res["top_k"],
+        "processing_time_ms": india_res["processing_time_ms"],
+    }
+
+    # Treatment advisory is returned ONLY when diagnosis is sufficiently reliable ("accepted")
+    kb = _load_knowledge_base()
+    disease_info = None
     if is_reliable:
-        prediction_status = "accepted"
-        validation_message = (
-            "The model produced a sufficiently decisive prediction. "
-            "Confidence reflects softmax probability, not guaranteed accuracy."
-        )
-    else:
-        prediction_status = "uncertain"
-        validation_message = (
-            "The model is uncertain about this prediction (low confidence or close alternatives). "
-            "Please upload a clearer, closer image of the leaf."
-        )
-
-    names = _humanize_class_name(class_label)
-    formatted_top_k = []
-    for entry in top_predictions:
-        entry_names = _humanize_class_name(entry["class"])
-        formatted_top_k.append({
-            "class": entry["class"],
-            "display_name": entry_names["display"],
-            "plant": entry_names["plant"],
-            "disease": entry_names["disease"],
-            "confidence": entry["confidence_percent"],
-            "confidence_score": entry["confidence"],
-        })
+        matched_kb = _lookup_kb_entry(kb, india_res["crop"], india_res["disease"])
+        disease_info = matched_kb or {
+            "plant": india_res["crop"],
+            "disease": india_res["disease"],
+            "note": (
+                f"Detected {india_res['display_name']} in the 59-crop Indian taxonomy. "
+                "Detailed local treatment guidance is not yet listed in disease_database.json."
+            ),
+        }
 
     timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
     result = {
         "image": filename or save_name,
         "timestamp": timestamp_str,
         "status": "success",
-        "prediction_status": prediction_status,
-        "validation_message": validation_message,
-        "uncertain": prediction_status == "uncertain",
-        "plant_gate": gate_result,
+        "prediction_status": pred_status,
+        "validation_message": india_res["message"],
+        "uncertain": not is_reliable,
         "uploaded_image_url": f"/static/uploads/{save_name}",
         "_local_image_path": str(save_path),
-        "prediction": {
-            "class": class_label,
-            "plant": names["plant"],
-            "disease": names["disease"],
-            "display_name": names["display"],
-            "confidence": round(confidence * 100, 2),
-            "confidence_score": round(confidence, 4),
-            "prediction_gap_percent": round(prediction_gap * 100, 2),
-            "top_k": formatted_top_k,
-        },
-        "crop": names["plant"],
-        "disease": names["disease"],
-        "confidence": round(confidence, 4),
-        "confidence_percent": round(confidence * 100, 2),
-        "top_predictions": top_predictions,
+        "prediction": prediction_payload,
+        "severity": severity_res,
+        "weather": weather_res,
+        "weather_risk": weather_risk_res,
+        "weather_error": weather_err,
+        "disease_info": disease_info,
     }
 
-    # 4. Knowledge base lookup (only treat as definitive advisory when accepted)
-    kb = _load_knowledge_base()
-    if prediction_status == "accepted":
-        result["disease_info"] = kb.get(class_label) or {
-            "note": "No knowledge-base entry available for this class."
-        }
-    else:
-        result["disease_info"] = None
-
-    # 5. Real EfficientNet-B0 Grad-CAM
-    try:
-        gradcam_info = generate_gradcam_overlay(
-            save_path,
-            target_class_index=pred_index,
-            output_filename=f"gradcam_{unique_stem}.jpg",
-        )
-        result["gradcam"] = gradcam_info
-        result["gradcam_image"] = f"outputs/{gradcam_info['filename']}"
-    except Exception as exc:
-        result["gradcam"] = None
-        result["gradcam_image"] = None
-        result["gradcam_error"] = f"Grad-CAM could not be generated: {exc}"
-
-    # 6. Independent HSV image-based severity estimation
-    try:
-        severity = estimate_severity(str(save_path))
-        severity["method"] = "HSV color-threshold image processing (independent of EfficientNet-B0)"
-        result["severity"] = severity
-    except Exception as exc:
-        result["severity"] = {"error": str(exc)}
-
-    # 7. Real weather risk (only when valid coordinates are supplied)
-    lat_val, lon_val = None, None
-    try:
-        if lat not in (None, "") and lon not in (None, ""):
-            lat_val = float(lat)
-            lon_val = float(lon)
-    except ValueError:
-        lat_val, lon_val = None, None
-
-    if lat_val is not None and lon_val is not None:
-        try:
-            weather = get_weather(lat_val, lon_val)
-            result["weather"] = weather
-            result["weather_risk"] = assess_disease_risk(weather)
-        except Exception as exc:
-            result["weather"] = None
-            result["weather_risk"] = None
-            result["weather_error"] = str(exc)
-
-    # 8. Generate PDF report
     try:
         pdf_name = f"{unique_stem}.pdf"
         pdf_path = PDF_DIR / pdf_name
@@ -395,29 +403,15 @@ async def _handle_predict(
         status_code=200,
         content={
             "success": True,
-            "prediction_status": prediction_status,
+            "prediction_status": pred_status,
             "data": result,
         },
     )
 
 
 @app.post("/predict")
-async def predict_endpoint(
-    request: Request,
-    file: Optional[UploadFile] = File(None),
-    image: Optional[UploadFile] = File(None),
-    lat: Optional[str] = Form(None),
-    lon: Optional[str] = Form(None),
-):
-    upload = file or image
-    if upload is None:
-        raise HTTPException(status_code=400, detail="No image file provided in request.")
-    return await _handle_predict(upload, lat=lat, lon=lon)
-
-
 @app.post("/api/predict")
-async def api_predict_endpoint(
-    request: Request,
+async def predict_endpoint(
     file: Optional[UploadFile] = File(None),
     image: Optional[UploadFile] = File(None),
     lat: Optional[str] = Form(None),
@@ -434,7 +428,7 @@ def serve_index():
     index_file = FRONTEND_DIST / "index.html"
     if index_file.exists():
         return FileResponse(str(index_file))
-    return {"message": "AgriVision + AgriSmart-AI FastAPI backend is running."}
+    return {"message": "AgriVision AI (AgriSmart-AI India) FastAPI backend is running."}
 
 
 @app.get("/{full_path:path}")
@@ -451,4 +445,5 @@ def serve_spa(full_path: str):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0" if os.getenv("RENDER") else "127.0.0.1", port=port)

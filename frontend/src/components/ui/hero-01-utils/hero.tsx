@@ -38,7 +38,7 @@ export default function HeroSection({ avatarList, onLaunchApp }: HeroSectionProp
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg max-w-2xl mx-auto text-[#B6CCBF] mb-10 leading-relaxed drop-shadow">
-          Upload any crop leaf photograph. Our dual-stream deep CNN accurately classifies 38 disease categories, maps Grad-CAM visual heatmaps, and correlates live weather risk in seconds.
+          Upload any crop leaf photograph. AgriSmart-AI classifies 387 crop and disease categories across 59 crops, estimates leaf damage severity, and correlates live weather risk in seconds.
         </p>
 
         {/* Action buttons */}
@@ -62,7 +62,7 @@ export default function HeroSection({ avatarList, onLaunchApp }: HeroSectionProp
           >
             <a href="#features" className="flex items-center justify-center gap-2">
               <Cpu className="w-4 h-4 text-[#22C55E]" />
-              <span>Explore 38 Disease Classes</span>
+              <span>Explore 387 Disease Classes</span>
             </a>
           </Button>
         </div>
@@ -83,10 +83,10 @@ export default function HeroSection({ avatarList, onLaunchApp }: HeroSectionProp
           <div className="text-left text-xs sm:text-sm">
             <div className="flex items-center gap-1 font-bold text-[#F4FBF6]">
               <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
-              <span>99.2% Test Accuracy • 54,305 Leaf Samples</span>
+              <span>59 Crops • 387 Crop & Disease Classes</span>
             </div>
             <p className="text-[#B6CCBF]/80 text-xs">
-              Trained on PlantVillage 38-class benchmark with Grad-CAM explainability
+              Powered by AgriSmart-AI DINOv2 ViT-B/14 with CLIP plant gate
             </p>
           </div>
         </div>

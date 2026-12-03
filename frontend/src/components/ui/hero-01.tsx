@@ -65,17 +65,17 @@ export default function AgencyHeroSection({
     {
       image:
         "https://cdn.21st.dev/assets/localized/d824c259df6b2b2962fbef96e68a6877cab689b19246e3dc34ac9e7b144d32bd.svg",
-      name: "PlantVillage",
+      name: "AgriSmart-AI",
     },
     {
       image:
         "https://cdn.21st.dev/assets/localized/266083df0c7d0633f145889af4700d18e62b8f2c068fd8ab73d5a94b87a5a5cb.svg",
-      name: "TensorFlow",
+      name: "PyTorch",
     },
     {
       image:
         "https://cdn.21st.dev/assets/localized/91d1c562d12ba69aa7525d3782c6c6223b90e302073d59769dfce665ab9a83b7.svg",
-      name: "Grad-CAM AI",
+      name: "CLIP Gate",
     },
     {
       image:
