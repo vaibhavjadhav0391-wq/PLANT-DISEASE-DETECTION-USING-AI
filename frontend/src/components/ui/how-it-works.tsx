@@ -146,7 +146,7 @@ export default function HowItWorks({
     {
       title: "AI Disease Scan",
       description:
-        "AgriSmart-AI (DINOv2) inspects the leaf across 59 crops and 387 classes to identify the disease and confidence.",
+        "DINOv2 AI inspects the leaf across 59 crops and 387 classes to identify the disease and confidence.",
       colorTheme: "purple",
     },
     {

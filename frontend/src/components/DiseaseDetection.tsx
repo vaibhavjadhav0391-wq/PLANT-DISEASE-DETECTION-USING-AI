@@ -157,7 +157,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
     }
 
     try {
-      setTimeout(() => setLoadingStep("Running AgriSmart-AI India (59 crops / 387 classes)..."), 600);
+      setTimeout(() => setLoadingStep("Running DINOv2 India Engine (59 crops / 387 classes)..."), 600);
       setTimeout(() => setLoadingStep("Analyzing severity, weather risk & generating PDF report..."), 1600);
 
       const response = await fetch(apiUrl("/api/predict"), {
@@ -234,7 +234,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
 
         <div className="flex items-center gap-2 text-xs" style={{ color: "#22C55E" }}>
           <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: "#22C55E" }} />
-          <span>AgriSmart-AI India Engine (387 Classes)</span>
+          <span>AgriVision AI Engine (387 Classes)</span>
         </div>
       </div>
 
@@ -244,7 +244,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
           Analyze Your Plant
         </h1>
         <p className="text-sm leading-relaxed" style={{ color: "#B6CCBF" }}>
-          Upload a clear photograph of a crop leaf or open your camera to receive AgriSmart-AI diagnosis across 59 crops, damage severity, weather risk, and agronomic advisory.
+          Upload a clear photograph of a crop leaf or open your camera to receive AgriVision AI diagnosis across 59 crops, damage severity, weather risk, and agronomic advisory.
         </p>
       </div>
 
@@ -530,7 +530,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 }}
               >
                 <div className="text-[11px] font-semibold uppercase" style={{ color: "#22C55E" }}>
-                  AgriSmart-AI Confidence
+                  Model Confidence
                 </div>
                 <div className="text-2xl font-black" style={{ color: "#F4FBF6" }}>
                   {result.prediction?.confidence}%
@@ -653,7 +653,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                   {severityPercent != null ? `${severityPercent}%` : "Unavailable"}
                 </strong>
                 <div className="text-[10px] mt-1 opacity-80">
-                  HSV color-threshold image estimate (separate from AgriSmart-AI model confidence)
+                  HSV color-threshold image estimate (separate from model confidence)
                 </div>
               </div>
               <div

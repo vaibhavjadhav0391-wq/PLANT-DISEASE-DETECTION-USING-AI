@@ -19,22 +19,10 @@ export default function AgencyHeroSection({
   onLanguageChange,
 }: AgencyHeroSectionProps) {
   const avatarList: AvatarList[] = [
-    {
-      image:
-        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80",
-    },
-    {
-      image:
-        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80",
-    },
-    {
-      image:
-        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80",
-    },
-    {
-      image:
-        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
-    },
+    { name: "Shrutee Bhosale", initials: "SB" },
+    { name: "Priya Vishwnath Tathe", initials: "PT" },
+    { name: "Khushi Krushna Chaudhari", initials: "KC" },
+    { name: "Vaishnavi Sukhdev Divte", initials: "VD" },
   ];
 
   const navigationData: NavigationSection[] = [
@@ -65,7 +53,7 @@ export default function AgencyHeroSection({
     {
       image:
         "https://cdn.21st.dev/assets/localized/d824c259df6b2b2962fbef96e68a6877cab689b19246e3dc34ac9e7b144d32bd.svg",
-      name: "AgriSmart-AI",
+      name: "DINOv2 ViT-B/14",
     },
     {
       image:

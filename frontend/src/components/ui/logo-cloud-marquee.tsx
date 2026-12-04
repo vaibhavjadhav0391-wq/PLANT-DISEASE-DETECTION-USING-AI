@@ -50,13 +50,13 @@ export const defaultTechLogos: Logo[] = [
   },
   {
     image: "https://cdn.21st.dev/assets/localized/d824c259df6b2b2962fbef96e68a6877cab689b19246e3dc34ac9e7b144d32bd.svg",
-    name: "AgriSmart-AI 387 Classes",
+    name: "DINOv2 387 Classes",
   },
 ];
 
 export default function LogoCloudMarquee({
   title = "Built with Industry-Leading AI Technologies",
-  description = "Engineered with AgriSmart-AI DINOv2 ViT-B/14 (59 crops / 387 classes), CLIP zero-shot plant validation, HSV severity estimation, and live meteorological risk correlation.",
+  description = "Engineered with DINOv2 ViT-B/14 (59 crops / 387 classes), CLIP zero-shot plant validation, HSV severity estimation, and live meteorological risk correlation.",
   data = defaultTechLogos,
   className,
 }: LogoCloudMarqueeProps) {

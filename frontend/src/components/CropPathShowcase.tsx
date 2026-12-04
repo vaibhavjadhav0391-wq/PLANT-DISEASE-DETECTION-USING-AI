@@ -115,7 +115,7 @@ export const CropPathShowcase: React.FC = () => {
           Explore 59 Crops & 387 Trained Classes
         </h2>
         <p className="text-sm max-w-2xl mx-auto leading-relaxed" style={{ color: "#B6CCBF" }}>
-          Drag to slide or scroll down to accelerate. Every leaf photo is analyzed through our AgriSmart-AI DINOv2 inference and severity estimation pipeline.
+          Drag to slide or scroll down to accelerate. Every leaf photo is analyzed through our DINOv2 inference and severity estimation pipeline.
         </p>
       </div>
 

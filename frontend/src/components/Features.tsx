@@ -19,7 +19,7 @@ export const Features: React.FC<FeaturesProps> = ({ language }) => {
       icon: <ScanEye className="w-6 h-6 text-[#22C55E]" />,
       title: "Intelligent Disease Detection",
       titleMr: "बुद्धिमत्तापूर्ण रोग निदान",
-      desc: "AgriSmart-AI DINOv2 ViT-B/14 model trained across 59 Indian and global crops covering 387 disease and healthy classes.",
+      desc: "DINOv2 ViT-B/14 deep learning model covering 59 Indian and global crops across 387 disease and healthy classes.",
       descMr: "५९ प्रमुख पिकांमधील ३८७ वर्गांचे अचूक निदान करणारे प्रगत कृत्रिम बुद्धिमत्ता मॉडेल.",
       tag: "DINOv2 ViT-B/14",
     },

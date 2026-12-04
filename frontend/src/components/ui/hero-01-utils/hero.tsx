@@ -1,9 +1,11 @@
 import React from "react"
-import { Sparkles, ArrowRight, CheckCircle2, Cpu } from "lucide-react"
+import { Sparkles, ArrowRight, CheckCircle2, Cpu, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export interface AvatarList {
-  image: string
+  name: string
+  initials: string
+  image?: string
 }
 
 interface HeroSectionProps {
@@ -38,7 +40,7 @@ export default function HeroSection({ avatarList, onLaunchApp }: HeroSectionProp
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg max-w-2xl mx-auto text-[#B6CCBF] mb-10 leading-relaxed drop-shadow">
-          Upload any crop leaf photograph. AgriSmart-AI classifies 387 crop and disease categories across 59 crops, estimates leaf damage severity, and correlates live weather risk in seconds.
+          Upload any crop leaf photograph. AgriVision AI classifies 387 crop and disease categories across 59 crops, estimates leaf damage severity, and correlates live weather risk in seconds.
         </p>
 
         {/* Action buttons */}
@@ -67,27 +69,32 @@ export default function HeroSection({ avatarList, onLaunchApp }: HeroSectionProp
           </Button>
         </div>
 
-        {/* Avatar Social Proof & Stats */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-6 border-t border-[#1F4A35]/60 max-w-xl mx-auto">
-          <div className="flex items-center -space-x-3">
+        {/* Team Profile Badges & Stats */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-5 pt-6 border-t border-[#1F4A35]/60 max-w-2xl mx-auto">
+          <div className="flex items-center -space-x-2.5 shrink-0">
             {avatarList.map((avatar, idx) => (
-              <img
+              <div
                 key={idx}
-                src={avatar.image}
-                alt={`Contributor ${idx + 1}`}
-                className="w-10 h-10 rounded-full border-2 border-[#0F2A1E] object-cover shadow-md"
-              />
+                title={avatar.name}
+                aria-label={avatar.name}
+                className="w-10 h-10 rounded-full border-2 border-[#07130E] bg-[#0F2A1E] ring-1 ring-[#22C55E]/40 flex items-center justify-center shadow-md text-[#22C55E]"
+              >
+                <User className="w-4 h-4" />
+              </div>
             ))}
           </div>
 
-          <div className="text-left text-xs sm:text-sm">
-            <div className="flex items-center gap-1 font-bold text-[#F4FBF6]">
-              <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
-              <span>59 Crops • 387 Crop & Disease Classes</span>
+          <div className="text-center sm:text-left text-xs sm:text-sm">
+            <div className="flex items-center justify-center sm:justify-start gap-1.5 font-bold text-[#F4FBF6]">
+              <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0" />
+              <span>59 Crops • 387 Crop &amp; Disease Classes</span>
             </div>
-            <p className="text-[#B6CCBF]/80 text-xs">
-              Powered by AgriSmart-AI DINOv2 ViT-B/14 with CLIP plant gate
-            </p>
+            <a
+              href="#team"
+              className="block text-[#B6CCBF]/90 hover:text-[#22C55E] text-xs mt-0.5 transition-colors"
+            >
+              Developed by Shrutee Bhosale, Priya Tathe, Khushi Chaudhari &amp; Vaishnavi Divte
+            </a>
           </div>
         </div>
       </div>

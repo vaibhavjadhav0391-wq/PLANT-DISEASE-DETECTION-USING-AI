@@ -216,7 +216,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
                   Precision Decision Pipeline
                 </span>
               </div>
-              {/* Rule 9: "38 Classes" badge uses primary green with 15% opacity background */}
+              {/* Rule 9: "387 Classes" badge uses primary green with 15% opacity background */}
               <span
                 className="text-[11px] font-mono px-2.5 py-0.5 rounded-full font-semibold"
                 style={{
@@ -227,7 +227,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
                   borderStyle: "solid",
                 }}
               >
-                38 Classes
+                387 Classes
               </span>
             </div>
 
@@ -291,7 +291,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, language }) => {
               >
                 <div className="flex items-center gap-1.5 font-semibold mb-1" style={{ color: "#FBBF24" }}>
                   <Flame className="w-3.5 h-3.5" style={{ color: "#FBBF24" }} />
-                  <span>AgriSmart-AI</span>
+                  <span>DINOv2 ViT-B/14</span>
                 </div>
                 <div className="font-medium" style={{ color: "#B6CCBF" }}>59 Crops · 387 Classes</div>
               </div>

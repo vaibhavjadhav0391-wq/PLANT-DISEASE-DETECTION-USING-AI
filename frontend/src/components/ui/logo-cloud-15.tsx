@@ -1,16 +1,12 @@
 "use client";
 
 import { useAnimationFrame } from "motion/react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import {
-  Logo01,
-  Logo02,
-  Logo03,
-  Logo04,
-  Logo05,
-  Logo06,
-  Logo07,
-  Logo08,
+  LANGUAGE_ITEMS,
+  ALL_59_CROPS,
+  CropBadgeCard,
 } from "@/components/ui/logo-cloud-15-utils/logos";
 import { Marquee } from "@/components/ui/logo-cloud-15-utils/marquee";
 import { BorderBeam } from "@/components/ui/logo-cloud-15-utils/border-beam";
@@ -18,11 +14,15 @@ import { BorderBeam } from "@/components/ui/logo-cloud-15-utils/border-beam";
 const BEAM_DURATION = 8;
 const BEAM_SIZE = 120;
 
+const ROW_ONE_ITEMS = [...LANGUAGE_ITEMS, ...ALL_59_CROPS.slice(0, 29)];
+const ROW_TWO_ITEMS = ALL_59_CROPS.slice(29);
+
 const LogoCloud = () => {
   const cardRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const waveSpanRef = useRef<HTMLSpanElement>(null);
   const startTimeRef = useRef<number | null>(null);
+  const [showAllCrops, setShowAllCrops] = useState(false);
 
   useAnimationFrame((time) => {
     if (!(cardRef.current && textRef.current && waveSpanRef.current)) return;
@@ -80,7 +80,7 @@ const LogoCloud = () => {
           colorTo="#BEF264"
         />
 
-        <div className="absolute inset-x-0 top-0 flex -translate-y-1/2 items-center justify-center px-6">
+        <div className="absolute inset-x-0 top-0 z-20 flex -translate-y-1/2 items-center justify-center px-6">
           <p
             className="rounded-full px-4 py-1 text-center font-medium text-sm sm:text-base tracking-wide shadow-lg"
             ref={textRef}
@@ -106,27 +106,72 @@ const LogoCloud = () => {
               }}
             >
               भाषा व पिके • Multilingual Indian Crop Diagnostics{" "}
-              <span className="max-sm:hidden">across 38+ plant varieties</span>
+              <span className="max-sm:hidden">across 59 crops &amp; 387 classes</span>
             </span>
           </p>
         </div>
 
-        <div className="grid">
-          <div className="flex min-w-0 items-center justify-center gap-x-6 p-6 pt-10">
-            <Marquee
-              className="mask-x-from-75% [--duration:25s] [&_svg]:mr-2"
-              pauseOnHover
+        <div className="flex flex-col gap-3 px-4 pt-9 pb-5 sm:px-6">
+          <Marquee
+            className="mask-x-from-85% [--duration:85s] [--gap:1rem]"
+            repeat={2}
+            pauseOnHover
+          >
+            {ROW_ONE_ITEMS.map((item) => (
+              <CropBadgeCard key={item.id} item={item} />
+            ))}
+          </Marquee>
+
+          <Marquee
+            className="mask-x-from-85% [--duration:90s] [--gap:1rem]"
+            repeat={2}
+            reverse
+            pauseOnHover
+          >
+            {ROW_TWO_ITEMS.map((item) => (
+              <CropBadgeCard key={item.id} item={item} />
+            ))}
+          </Marquee>
+
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => setShowAllCrops((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold text-[#22C55E] transition-colors hover:bg-[#22C55E]/10"
+              style={{
+                border: "1px solid #1F4A35",
+              }}
             >
-              <Logo01 />
-              <Logo02 />
-              <Logo03 />
-              <Logo04 />
-              <Logo05 />
-              <Logo06 />
-              <Logo07 />
-              <Logo08 />
-            </Marquee>
+              <span>
+                {showAllCrops
+                  ? "Hide 59 Crops Directory"
+                  : "View All 59 Supported Crops"}
+              </span>
+              {showAllCrops ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
+
+          {showAllCrops && (
+            <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-72 overflow-y-auto pr-1 pt-2 border-t border-[#1F4A35]">
+              {ALL_59_CROPS.map((crop, idx) => (
+                <div
+                  key={crop.id}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-[#07130E] px-2.5 py-1.5 border border-[#1F4A35]"
+                >
+                  <span className="text-xs font-medium text-[#F4FBF6] truncate">
+                    {idx + 1}. {crop.label}
+                  </span>
+                  <span className="text-[10px] font-mono text-[#22C55E] shrink-0">
+                    {crop.sublabel.replace(" Classes", "").replace(" Class", "")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
