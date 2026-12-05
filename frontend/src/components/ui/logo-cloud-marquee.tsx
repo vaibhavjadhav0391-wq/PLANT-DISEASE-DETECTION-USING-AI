@@ -3,12 +3,14 @@
 import { motion } from "motion/react";
 import { FlowingLogos, Logo } from "@/components/ui/logo-cloud-marquee-utils/flowing-logos";
 import { cn } from "@/lib/utils";
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n";
 
 interface LogoCloudMarqueeProps {
   title?: string;
   description?: string;
   data?: Logo[];
   className?: string;
+  language?: string;
 }
 
 export const defaultTechLogos: Logo[] = [
@@ -55,12 +57,16 @@ export const defaultTechLogos: Logo[] = [
 ];
 
 export default function LogoCloudMarquee({
-  title = "Built with Industry-Leading AI Technologies",
-  description = "Engineered with DINOv2 ViT-B/14 (59 crops / 387 classes), CLIP zero-shot plant validation, HSV severity estimation, and live meteorological risk correlation.",
+  title,
+  description,
   data = defaultTechLogos,
   className,
+  language = "en",
 }: LogoCloudMarqueeProps) {
-  const words = title.split(" ");
+  const t = TRANSLATIONS[normalizeLang(language)].tech;
+  const effectiveTitle = title ?? t.title;
+  const effectiveDescription = description ?? t.description;
+  const words = effectiveTitle.split(" ");
 
   return (
     <section id="technologies" className={cn("relative w-full overflow-hidden py-20 bg-[#07130E]", className)}>
@@ -69,7 +75,7 @@ export default function LogoCloudMarquee({
         <div className="flex justify-center mb-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#0F2A1E] border border-[#1F4A35] text-[#22C55E]">
             <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-ping" />
-            <span>Core Architecture & Technology Stack</span>
+            <span>{t.badge}</span>
           </div>
         </div>
 
@@ -107,7 +113,7 @@ export default function LogoCloudMarquee({
           transition={{ duration: 0.5, delay: 0.3 }}
           className="relative z-10 mx-auto mt-6 max-w-3xl text-center text-base text-[#B6CCBF] md:text-lg leading-relaxed"
         >
-          {description}
+          {effectiveDescription}
         </motion.p>
 
         <motion.div

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/logo-cloud-15-utils/logos";
 import { Marquee } from "@/components/ui/logo-cloud-15-utils/marquee";
 import { BorderBeam } from "@/components/ui/logo-cloud-15-utils/border-beam";
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n";
 
 const BEAM_DURATION = 8;
 const BEAM_SIZE = 120;
@@ -17,7 +18,8 @@ const BEAM_SIZE = 120;
 const ROW_ONE_ITEMS = [...LANGUAGE_ITEMS, ...ALL_59_CROPS.slice(0, 29)];
 const ROW_TWO_ITEMS = ALL_59_CROPS.slice(29);
 
-const LogoCloud = () => {
+const LogoCloud = ({ language = "en" }: { language?: string }) => {
+  const t = TRANSLATIONS[normalizeLang(language)].logoCloud;
   const cardRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const waveSpanRef = useRef<HTMLSpanElement>(null);
@@ -105,8 +107,8 @@ const LogoCloud = () => {
                 backgroundPosition: "0% center",
               }}
             >
-              भाषा व पिके • Multilingual Indian Crop Diagnostics{" "}
-              <span className="max-sm:hidden">across 59 crops &amp; 387 classes</span>
+              {t.titleMain}{" "}
+              <span className="max-sm:hidden">{t.titleSub}</span>
             </span>
           </p>
         </div>
@@ -143,9 +145,7 @@ const LogoCloud = () => {
               }}
             >
               <span>
-                {showAllCrops
-                  ? "Hide 59 Crops Directory"
-                  : "View All 59 Supported Crops"}
+                {showAllCrops ? t.hideAll : t.viewAll}
               </span>
               {showAllCrops ? (
                 <ChevronUp className="h-3.5 w-3.5" />

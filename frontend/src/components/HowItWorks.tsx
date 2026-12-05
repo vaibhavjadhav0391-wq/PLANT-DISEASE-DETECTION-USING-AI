@@ -1,40 +1,17 @@
 import React from "react";
 import HowItWorksBoard, { type Step } from "@/components/ui/how-it-works";
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n";
 
-const PHOTO_PIPELINE_STEPS: Step[] = [
-  {
-    title: "Upload Leaf Photo",
-    description:
-      "You pick a leaf image or snap a photo with your camera. The image (and optional GPS location) is sent to the backend.",
-    colorTheme: "green",
-  },
-  {
-    title: "Quality & Leaf Check",
-    description:
-      "First, the image clarity and size are checked. Next, CLIP AI confirms it is a real plant leaf and rejects non-plant photos.",
-    colorTheme: "blue",
-  },
-  {
-    title: "AI Disease Scan",
-    description:
-      "The photo goes to the DINOv2 AI model (59 crops / 387 classes) to detect the crop, disease name, and confidence score.",
-    colorTheme: "purple",
-  },
-  {
-    title: "Severity & Weather Risk",
-    description:
-      "OpenCV measures how much leaf area is damaged, while live temperature and humidity check if the disease may spread.",
-    colorTheme: "orange",
-  },
-  {
-    title: "Treatment & PDF Report",
-    description:
-      "When confident, organic and chemical care steps are matched from our database and saved into a downloadable PDF report.",
-    colorTheme: "green",
-  },
-];
+const STEP_THEMES: Array<Step["colorTheme"]> = ["green", "blue", "purple", "orange", "green"];
 
-export const HowItWorks: React.FC = () => {
+export const HowItWorks: React.FC<{ language?: string }> = ({ language = "en" }) => {
+  const t = TRANSLATIONS[normalizeLang(language)].howItWorks;
+  const localizedSteps: Step[] = t.steps.map((step, idx) => ({
+    title: step.title,
+    description: step.description,
+    colorTheme: STEP_THEMES[idx] || "green",
+  }));
+
   return (
     <section id="how-it-works" className="relative py-20 px-4 sm:px-8 z-20">
       <div className="max-w-7xl mx-auto">
@@ -49,23 +26,23 @@ export const HowItWorks: React.FC = () => {
               color: "#22C55E",
             }}
           >
-            <span>Photo Processing Pipeline</span>
+            <span>{t.badge}</span>
           </div>
           <h2
             className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4"
             style={{ color: "#F4FBF6" }}
           >
-            What Happens After You Upload a Leaf Photo
+            {t.heading}
           </h2>
           <p
             className="text-sm sm:text-base leading-relaxed"
             style={{ color: "#B6CCBF" }}
           >
-            Follow the exact five steps your uploaded photo goes through — from camera capture to your downloadable diagnosis PDF.
+            {t.subheading}
           </p>
         </div>
 
-        <HowItWorksBoard features={PHOTO_PIPELINE_STEPS} />
+        <HowItWorksBoard features={localizedSteps} />
       </div>
     </section>
   );

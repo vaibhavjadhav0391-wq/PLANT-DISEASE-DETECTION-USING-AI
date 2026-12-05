@@ -12,8 +12,16 @@ import {
   ShieldAlert,
   Leaf,
   Layers,
+  Globe,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import {
+  TRANSLATIONS,
+  normalizeLang,
+  translateCropName,
+  translateSeverityLabel,
+  translateRiskLabel,
+} from "@/lib/i18n";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 const apiUrl = (path?: string | null) => {
@@ -25,11 +33,16 @@ const apiUrl = (path?: string | null) => {
 interface DiseaseDetectionProps {
   onBackToHome: () => void;
   language: string;
+  onLanguageChange?: (lang: string) => void;
 }
 
 export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
   onBackToHome,
+  language,
+  onLanguageChange,
 }) => {
+  const lang = normalizeLang(language);
+  const t = TRANSLATIONS[lang].scanner;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
@@ -147,18 +160,19 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
 
     setIsLoading(true);
     setError(null);
-    setLoadingStep("Validating plant leaf photo...");
+    setLoadingStep(t.stepValidating);
 
     const formData = new FormData();
     formData.append("image", selectedFile);
+    formData.append("lang", lang);
     if (userLocation) {
       formData.append("lat", userLocation.lat.toString());
       formData.append("lon", userLocation.lon.toString());
     }
 
     try {
-      setTimeout(() => setLoadingStep("Running DINOv2 India Engine (59 crops / 387 classes)..."), 600);
-      setTimeout(() => setLoadingStep("Analyzing severity, weather risk & generating PDF report..."), 1600);
+      setTimeout(() => setLoadingStep(t.stepScanning), 600);
+      setTimeout(() => setLoadingStep(t.stepReport), 1600);
 
       const response = await fetch(apiUrl("/api/predict"), {
         method: "POST",
@@ -225,26 +239,51 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             className="secondary-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 text-[#22C55E]" />
-            <span>Back to Home</span>
+            <span>{t.backToHome}</span>
           </button>
           <div className="hidden sm:block">
             <BrandLogo size="sm" showText={false} />
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs" style={{ color: "#22C55E" }}>
-          <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: "#22C55E" }} />
-          <span>AgriVision AI Engine (387 Classes)</span>
+        <div className="flex items-center gap-3">
+          {onLanguageChange && (
+            <div className="inline-flex items-center gap-1 rounded-xl p-1 bg-[#0F2A1E] border border-[#1F4A35]">
+              <Globe className="w-3.5 h-3.5 text-[#22C55E] ml-1.5 mr-0.5 hidden sm:block" />
+              {[
+                { code: "en", label: "EN" },
+                { code: "mr", label: "मराठी" },
+                { code: "hi", label: "हिंदी" },
+              ].map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => onLanguageChange(item.code)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    lang === item.code
+                      ? "bg-[#22C55E] text-[#04130B]"
+                      : "text-[#B6CCBF] hover:text-[#F4FBF6]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="hidden sm:flex items-center gap-2 text-xs" style={{ color: "#22C55E" }}>
+            <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: "#22C55E" }} />
+            <span>{t.engineBadge}</span>
+          </div>
         </div>
       </div>
 
       {/* Main Title */}
       <div className="text-center max-w-xl mx-auto mb-10">
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3" style={{ color: "#F4FBF6" }}>
-          Analyze Your Plant
+          {t.title}
         </h1>
         <p className="text-sm leading-relaxed" style={{ color: "#B6CCBF" }}>
-          Upload a clear photograph of a crop leaf or open your camera to receive AgriVision AI diagnosis across 59 crops, damage severity, weather risk, and agronomic advisory.
+          {t.subtitle}
         </p>
       </div>
 
@@ -298,7 +337,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                   className="glow-button px-6 py-2.5 rounded-full font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer"
                 >
                   <Camera className="w-4 h-4 text-[#04130B]" />
-                  <span>Capture Photo</span>
+                  <span>{t.capturePhoto}</span>
                 </button>
                 <button
                   onClick={stopCamera}
@@ -309,7 +348,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                     color: "#F4FBF6",
                   }}
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
               </div>
             </div>
@@ -382,10 +421,10 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 <UploadCloud className="w-7 h-7" />
               </div>
               <h3 className="text-base font-bold mb-1" style={{ color: "#F4FBF6" }}>
-                Drop your plant leaf photo here
+                {t.dropTitle}
               </h3>
               <p className="text-xs mb-3" style={{ color: "#B6CCBF" }}>
-                Supports high-res PNG, JPG, JPEG, WEBP up to 25MB
+                {t.dropSub}
               </p>
               <span
                 className="inline-block px-3 py-1 rounded-full text-xs font-semibold"
@@ -394,7 +433,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                   color: "#22C55E",
                 }}
               >
-                Browse Files
+                {t.browseFiles}
               </span>
             </div>
           )}
@@ -406,7 +445,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               className="secondary-btn flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold cursor-pointer"
             >
               <UploadCloud className="w-4 h-4 text-[#22C55E]" />
-              <span>Upload Image</span>
+              <span>{t.uploadImage}</span>
             </button>
 
             <button
@@ -414,7 +453,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               className="secondary-btn flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold cursor-pointer"
             >
               <Camera className="w-4 h-4 text-[#22C55E]" />
-              <span>Open Camera</span>
+              <span>{t.openCamera}</span>
             </button>
           </div>
 
@@ -439,12 +478,12 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             {isLoading ? (
               <>
                 <div className="w-4 h-4 border-2 border-[#04130B] border-t-transparent rounded-full animate-spin" />
-                <span>{loadingStep || "Analyzing Leaf..."}</span>
+                <span>{loadingStep || t.analyzingDefault}</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4 text-[#04130B]" />
-                <span>Analyze Plant Health</span>
+                <span>{t.analyzeBtn}</span>
               </>
             )}
           </button>
@@ -493,27 +532,30 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                   className="text-xs uppercase font-bold tracking-wider"
                   style={{ color: isAccepted ? "#22C55E" : "#FBBF24" }}
                 >
-                  Prediction Status: {isAccepted ? "Accepted" : "Uncertain"}
+                  {t.statusPrefix} {isAccepted ? t.statusAccepted : t.statusUncertain}
                 </span>
               </div>
 
               <h2 className="text-2xl sm:text-3xl font-extrabold mb-2" style={{ color: "#F4FBF6" }}>
                 {isAccepted
                   ? result.prediction?.display_name || result.prediction?.class
-                  : "Uncertain Leaf Condition"}
+                  : t.uncertainTitle}
               </h2>
 
               <p className="text-xs sm:text-sm" style={{ color: "#B6CCBF" }}>
-                Predicted Crop: <strong style={{ color: "#F4FBF6" }}>{result.prediction?.plant}</strong> •{" "}
-                Predicted Disease:{" "}
+                {t.predictedCrop}{" "}
+                <strong style={{ color: "#F4FBF6" }}>
+                  {translateCropName(result.prediction?.plant, lang)}
+                </strong>{" "}
+                • {t.predictedDisease}{" "}
                 <strong style={{ color: "#FBBF24" }}>
                   {isAccepted
                     ? result.prediction?.disease
-                    : `${result.prediction?.disease} (Tentative)`}
+                    : `${result.prediction?.disease} ${t.tentative}`}
                 </strong>
                 {result.prediction?.crop_ambiguous && (
                   <span className="ml-2 text-xs" style={{ color: "#FBBF24" }}>
-                    • Close crop alternatives detected
+                    {t.ambiguous}
                   </span>
                 )}
               </p>
@@ -530,24 +572,28 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 }}
               >
                 <div className="text-[11px] font-semibold uppercase" style={{ color: "#22C55E" }}>
-                  Model Confidence
+                  {t.modelConfidence}
                 </div>
                 <div className="text-2xl font-black" style={{ color: "#F4FBF6" }}>
                   {result.prediction?.confidence}%
                 </div>
                 <div className="text-[10px]" style={{ color: "#B6CCBF" }}>
-                  Softmax score · not guaranteed accuracy
+                  {t.confidenceSub}
                 </div>
               </div>
 
-              {result.pdf_url && (
+              {(result.report_id || result.pdf_url) && (
                 <a
-                  href={apiUrl(result.pdf_url)}
-                  download
+                  href={
+                    result.report_id
+                      ? apiUrl(`/api/report/${result.report_id}?lang=${lang}`)
+                      : apiUrl(result.pdf_url)
+                  }
+                  download={`AgriVision_Report_${lang}.pdf`}
                   className="glow-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider cursor-pointer"
                 >
                   <Download className="w-4 h-4 stroke-[2.5] text-[#04130B]" />
-                  <span>Download PDF Report</span>
+                  <span>{t.downloadPdf}</span>
                 </a>
               )}
             </div>
@@ -568,9 +614,9 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "#F4FBF6" }}>
                   <Leaf className="w-4 h-4 text-[#22C55E]" />
-                  <span>Uploaded Leaf Image</span>
+                  <span>{t.uploadedLeafImage}</span>
                 </div>
-                <span className="text-xs font-mono" style={{ color: "#22C55E" }}>Preview</span>
+                <span className="text-xs font-mono" style={{ color: "#22C55E" }}>{t.previewTag}</span>
               </div>
               <div
                 className="rounded-xl overflow-hidden aspect-video flex items-center justify-center"
@@ -598,10 +644,10 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "#F4FBF6" }}>
                     <Layers className="w-4 h-4 text-[#22C55E]" />
-                    <span>Top 5 Alternative Predictions</span>
+                    <span>{t.top5Title}</span>
                   </div>
                   <span className="text-xs font-mono" style={{ color: "#22C55E" }}>
-                    387 Classes
+                    {t.classesTag}
                   </span>
                 </div>
 
@@ -639,21 +685,21 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             >
               <div className="flex items-center gap-2 text-sm font-bold mb-3" style={{ color: "#F4FBF6" }}>
                 <Activity className="w-4 h-4" style={{ color: isSevere ? "#EF4444" : "#FBBF24" }} />
-                <span>Disease Severity</span>
+                <span>{t.diseaseSeverity}</span>
               </div>
               <div
                 className="text-2xl font-black mb-1"
                 style={{ color: isSevere ? "#EF4444" : "#FBBF24" }}
               >
-                {severityLabel || "Healthy / Very Low"}
+                {translateSeverityLabel(severityLabel, lang)}
               </div>
               <div className="text-xs mb-4" style={{ color: "#B6CCBF" }}>
-                Affected Leaf Area:{" "}
+                {t.affectedLeafArea}{" "}
                 <strong style={{ color: "#F4FBF6" }}>
-                  {severityPercent != null ? `${severityPercent}%` : "Unavailable"}
+                  {severityPercent != null ? `${severityPercent}%` : t.unavailable}
                 </strong>
                 <div className="text-[10px] mt-1 opacity-80">
-                  HSV color-threshold image estimate (separate from model confidence)
+                  {t.severityNote}
                 </div>
               </div>
               <div
@@ -686,10 +732,10 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
             >
               <div className="flex items-center gap-2 text-sm font-bold mb-3" style={{ color: "#F4FBF6" }}>
                 <CloudSun className="w-4 h-4 text-[#22C55E]" />
-                <span>Weather Spread Risk</span>
+                <span>{t.weatherSpreadRisk}</span>
               </div>
               <div className="text-2xl font-black mb-1" style={{ color: "#F4FBF6" }}>
-                {result.weather_risk?.risk_level || "Not Available"}
+                {translateRiskLabel(result.weather_risk?.risk_level, lang)}
               </div>
               {result.weather && (
                 <div className="text-xs font-mono mb-2" style={{ color: "#22C55E" }}>
@@ -699,8 +745,8 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               <p className="text-xs leading-relaxed" style={{ color: "#B6CCBF" }}>
                 {result.weather_risk?.note ||
                   (result.weather_error
-                    ? `Live weather unavailable (${result.weather_error}).`
-                    : "Allow browser location access to correlate live local temperature and humidity with disease spread risk.")}
+                    ? `${t.weatherUnavailablePrefix} (${result.weather_error}).`
+                    : t.weatherLocationHint)}
               </p>
             </div>
           </div>
@@ -719,7 +765,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               <div className="flex items-center justify-between gap-2 mb-6">
                 <div className="flex items-center gap-2 text-base font-bold" style={{ color: "#F4FBF6" }}>
                   <ShieldAlert className="w-5 h-5 text-[#22C55E]" />
-                  <span>Treatment Advisory</span>
+                  <span>{t.treatmentAdvisory}</span>
                 </div>
                 {result.disease_info.note && (
                   <span className="text-xs" style={{ color: "#FBBF24" }}>
@@ -735,17 +781,17 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                     style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
                   >
                     <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                      Symptoms & Pathology
+                      {t.symptomsHeading}
                     </h4>
                     <div className="mb-3">
                       {renderFieldContent(
                         result.disease_info.symptoms || result.disease_info.cause,
-                        "Inspect leaves for characteristic lesions and discoloration."
+                        t.symptomsFallback
                       )}
                     </div>
                     {result.disease_info.cause && (
                       <div className="text-xs" style={{ color: "#B6CCBF" }}>
-                        <strong style={{ color: "#F4FBF6" }}>Causal Agent:</strong> {result.disease_info.cause}
+                        <strong style={{ color: "#F4FBF6" }}>{t.causalAgent}</strong> {result.disease_info.cause}
                       </div>
                     )}
                   </div>
@@ -755,17 +801,17 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                     style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
                   >
                     <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                      Management & Fungicide
+                      {t.managementHeading}
                     </h4>
                     <div className="mb-3">
                       {renderFieldContent(
                         result.disease_info.treatment,
-                        "Consult local agricultural extension guidelines before chemical application."
+                        t.managementFallback
                       )}
                     </div>
                     {result.disease_info.pesticide && (
                       <div className="text-xs" style={{ color: "#B6CCBF" }}>
-                        <strong style={{ color: "#F4FBF6" }}>Recommended Agent:</strong> {result.disease_info.pesticide}
+                        <strong style={{ color: "#F4FBF6" }}>{t.recommendedAgent}</strong> {result.disease_info.pesticide}
                       </div>
                     )}
                   </div>
@@ -775,11 +821,11 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                     style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
                   >
                     <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                      Organic / Biological Solutions (सेंद्रिय उपाय)
+                      {t.organicHeading}
                     </h4>
                     {renderFieldContent(
                       result.disease_info.organic,
-                      "Use field sanitation and approved biological controls."
+                      t.organicFallback
                     )}
                   </div>
 
@@ -788,24 +834,24 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                     style={{ backgroundColor: "#07130E", border: "1px solid #1F4A35" }}
                   >
                     <h4 className="font-bold text-xs uppercase tracking-wider mb-2" style={{ color: "#22C55E" }}>
-                      Preventative Crop Care
+                      {t.preventativeHeading}
                     </h4>
                     <div className="mb-3">
                       {renderFieldContent(
                         result.disease_info.prevention,
-                        "Maintain plant spacing, avoid overhead irrigation, and practice crop rotation."
+                        t.preventativeFallback
                       )}
                     </div>
                     {(result.disease_info.fertilizer || result.disease_info.watering) && (
                       <div className="text-xs space-y-1" style={{ color: "#B6CCBF" }}>
                         {result.disease_info.fertilizer && (
                           <div>
-                            <strong style={{ color: "#F4FBF6" }}>Fertilizer:</strong> {result.disease_info.fertilizer}
+                            <strong style={{ color: "#F4FBF6" }}>{t.fertilizer}</strong> {result.disease_info.fertilizer}
                           </div>
                         )}
                         {result.disease_info.watering && (
                           <div>
-                            <strong style={{ color: "#F4FBF6" }}>Watering:</strong> {result.disease_info.watering}
+                            <strong style={{ color: "#F4FBF6" }}>{t.watering}</strong> {result.disease_info.watering}
                           </div>
                         )}
                       </div>
@@ -827,8 +873,8 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
                 color: "#B6CCBF",
               }}
             >
-              <strong style={{ color: "#FBBF24" }}>Treatment Advisory Withheld:</strong>{" "}
-              Because the prediction status is <strong>Uncertain</strong>, specific treatment recommendations are not shown. Please upload a clearer close-up photo or consult an agricultural expert.
+              <strong style={{ color: "#FBBF24" }}>{t.withheldTitle}</strong>{" "}
+              {t.withheldBody}
             </div>
           )}
 
@@ -839,7 +885,7 @@ export const DiseaseDetection: React.FC<DiseaseDetectionProps> = ({
               className="glow-button inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm uppercase tracking-wider cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-[#04130B]" />
-              <span>Scan Another Leaf</span>
+              <span>{t.scanAnother}</span>
             </button>
           </div>
         </div>

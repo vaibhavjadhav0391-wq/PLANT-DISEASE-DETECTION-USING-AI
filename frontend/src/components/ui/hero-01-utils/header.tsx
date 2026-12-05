@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 
 import { BrandLogo } from "@/components/BrandLogo"
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n"
 
 export interface NavigationSection {
   title: string
@@ -37,6 +38,7 @@ export default function Header({
   onLanguageChange,
 }: HeaderProps) {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false)
+  const t = TRANSLATIONS[normalizeLang(activeLanguage)]
 
   const languages = [
     { code: "en", label: "English" },
@@ -112,7 +114,7 @@ export default function Header({
             className="bg-[#22C55E] hover:bg-[#16A34A] text-[#07130E] font-bold text-xs px-4 py-2 rounded-xl shadow-lg shadow-[#22C55E]/20"
           >
             <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-            <span>Launch App</span>
+            <span>{t.nav.launchApp}</span>
           </Button>
         </div>
 
@@ -162,7 +164,7 @@ export default function Header({
                     onClick={onLaunchApp}
                     className="w-full bg-[#22C55E] hover:bg-[#16A34A] text-[#07130E] font-bold"
                   >
-                    Launch Plant Scanner
+                    {t.nav.launchScannerMobile}
                   </Button>
                 </div>
               </div>

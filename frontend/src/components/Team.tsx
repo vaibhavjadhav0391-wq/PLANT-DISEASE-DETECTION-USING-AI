@@ -1,27 +1,29 @@
 import React from "react";
-import { Users, GraduationCap, Award } from "lucide-react";
+import { Users, GraduationCap } from "lucide-react";
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n";
 
-export const Team: React.FC = () => {
+export const Team: React.FC<{ language?: string }> = ({ language = "en" }) => {
+  const t = TRANSLATIONS[normalizeLang(language)].team;
   const members = [
     {
       name: "SHRUTEE BHOSALE",
       enrollment: "25511510304",
-      role: "Project Developer",
+      role: t.role,
     },
     {
       name: "PRIYA VISHWNATH TATHE",
       enrollment: "25511510299",
-      role: "Project Developer",
+      role: t.role,
     },
     {
       name: "KHUSHI KRUSHNA CHAUDHARI",
       enrollment: "24651230440",
-      role: "Project Developer",
+      role: t.role,
     },
     {
       name: "VAISHNAVI SUKHDEV DIVTE",
       enrollment: "24511510377",
-      role: "Project Developer",
+      role: t.role,
     },
   ];
 
@@ -41,13 +43,13 @@ export const Team: React.FC = () => {
             }}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Project Contributors</span>
+            <span>{t.badge}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3" style={{ color: "#F4FBF6" }}>
-            Project Team Members
+            {t.heading}
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: "#B6CCBF" }}>
-            Plant Disease Detection Using AI — Developed and presented by:
+            {t.subheading}
           </p>
         </div>
 
@@ -86,7 +88,7 @@ export const Team: React.FC = () => {
                       border: "1px solid #1F4A35",
                     }}
                   >
-                    MEMBER 0{idx + 1}
+                    {t.memberPrefix} 0{idx + 1}
                   </span>
                 </div>
 

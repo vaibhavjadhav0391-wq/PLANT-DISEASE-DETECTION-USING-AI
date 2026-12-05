@@ -40,6 +40,7 @@ from backend.india_model_service import (  # noqa: E402
 )
 from model.plant_gate import get_plant_gate  # noqa: E402
 from reports.pdf_report_generator import generate_pdf_report  # noqa: E402
+from reports.translations import normalize_lang  # noqa: E402
 from severity.severity_estimation import estimate_severity  # noqa: E402
 from weather.weather_risk import assess_disease_risk, get_weather  # noqa: E402
 
@@ -234,7 +235,13 @@ def models_status():
     }
 
 
-async def _handle_predict(upload: UploadFile, lat: Optional[str] = None, lon: Optional[str] = None):
+async def _handle_predict(
+    upload: UploadFile,
+    lat: Optional[str] = None,
+    lon: Optional[str] = None,
+    lang: Optional[str] = "en",
+):
+    norm_lang = normalize_lang(lang)
     filename = upload.filename or "leaf.jpg"
     suffix = Path(filename).suffix.lower()
     if suffix not in ALLOWED_EXTENSIONS:
@@ -386,6 +393,8 @@ async def _handle_predict(upload: UploadFile, lat: Optional[str] = None, lon: Op
     result = {
         "image": filename or save_name,
         "timestamp": timestamp_str,
+        "language": norm_lang,
+        "report_id": unique_stem,
         "status": "success",
         "prediction_status": pred_status,
         "validation_message": india_res["message"],
@@ -401,10 +410,12 @@ async def _handle_predict(upload: UploadFile, lat: Optional[str] = None, lon: Op
     }
 
     try:
-        pdf_name = f"{unique_stem}.pdf"
+        meta_path = PDF_DIR / f"{unique_stem}.json"
+        meta_path.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        pdf_name = f"{unique_stem}_{norm_lang}.pdf"
         pdf_path = PDF_DIR / pdf_name
-        generate_pdf_report(result, str(pdf_path))
-        result["pdf_url"] = f"/static/reports/{pdf_name}"
+        generate_pdf_report(result, str(pdf_path), lang=norm_lang)
+        result["pdf_url"] = f"/api/report/{unique_stem}?lang={norm_lang}"
     except Exception as exc:
         result["pdf_url"] = None
         result["pdf_error"] = str(exc)
@@ -421,6 +432,27 @@ async def _handle_predict(upload: UploadFile, lat: Optional[str] = None, lon: Op
     )
 
 
+@app.get("/api/report/{report_id}")
+def get_localized_report(report_id: str, lang: str = "en"):
+    if not re.fullmatch(r"[a-f0-9]{32}", report_id):
+        raise HTTPException(status_code=400, detail="Invalid report identifier.")
+    norm_lang = normalize_lang(lang)
+    meta_path = PDF_DIR / f"{report_id}.json"
+    if not meta_path.exists():
+        raise HTTPException(status_code=404, detail="Report data not found.")
+
+    pdf_path = PDF_DIR / f"{report_id}_{norm_lang}.pdf"
+    if not pdf_path.exists():
+        stored = json.loads(meta_path.read_text(encoding="utf-8"))
+        generate_pdf_report(stored, str(pdf_path), lang=norm_lang)
+
+    return FileResponse(
+        str(pdf_path),
+        media_type="application/pdf",
+        filename=f"AgriVision_Report_{norm_lang}.pdf",
+    )
+
+
 @app.post("/predict")
 @app.post("/api/predict")
 async def predict_endpoint(
@@ -428,11 +460,12 @@ async def predict_endpoint(
     image: Optional[UploadFile] = File(None),
     lat: Optional[str] = Form(None),
     lon: Optional[str] = Form(None),
+    lang: Optional[str] = Form("en"),
 ):
     upload = file or image
     if upload is None:
         raise HTTPException(status_code=400, detail="No image file provided in request.")
-    return await _handle_predict(upload, lat=lat, lon=lon)
+    return await _handle_predict(upload, lat=lat, lon=lon, lang=lang)
 
 
 @app.get("/")

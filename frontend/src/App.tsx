@@ -7,10 +7,13 @@ import { HowItWorks } from "@/components/HowItWorks";
 import { Team } from "@/components/Team";
 import LogoCloudMarquee from "@/components/ui/logo-cloud-marquee";
 import { DiseaseDetection } from "@/components/DiseaseDetection";
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n";
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<"landing" | "diagnosis">("landing");
   const [language, setLanguage] = useState<string>("en");
+  const lang = normalizeLang(language);
+  const t = TRANSLATIONS[lang];
 
   const handleLaunchApp = () => {
     setCurrentPage("diagnosis");
@@ -47,27 +50,27 @@ export default function App() {
 
           {/* Multilingual / Crops Animated LogoCloud */}
           <section id="multilingual" className="relative z-20 py-10 w-full">
-            <LogoCloud />
+            <LogoCloud language={lang} />
           </section>
 
           {/* Feature Highlights */}
-          <Features language={language} />
+          <Features language={lang} />
 
           {/* How It Works */}
-          <HowItWorks />
+          <HowItWorks language={lang} />
 
           {/* Technologies Used Logo Cloud Marquee */}
-          <LogoCloudMarquee />
+          <LogoCloudMarquee language={lang} />
 
           {/* Dedicated Team Members Section */}
-          <Team />
+          <Team language={lang} />
 
           {/* Interactive Starburst Thanks Footer */}
           <section className="relative z-20 pt-8 pb-12 w-full">
             <StarburstThanksFooter
               name="Plant Disease Detection Using AI"
               thanks={["Thank you", "धन्यवाद", "आभार", "Shukriya", "Merci", "Gracias"]}
-              tagline="for supporting smart farming"
+              tagline={t.footer.tagline}
               signoff="Plant Disease Detection Using AI • Project Team: Shrutee Bhosale, Priya Tathe, Khushi Chaudhari, Vaishnavi Divte"
               links={[
                 {
@@ -106,7 +109,8 @@ export default function App() {
         <main className="relative z-10 w-full">
           <DiseaseDetection
             onBackToHome={handleBackToHome}
-            language={language}
+            language={lang}
+            onLanguageChange={setLanguage}
           />
         </main>
       )}

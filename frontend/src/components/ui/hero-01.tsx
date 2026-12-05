@@ -6,6 +6,7 @@ import BrandSlider, {
 } from "@/components/ui/hero-01-utils/brand-slider";
 import type { AvatarList } from "@/components/ui/hero-01-utils/hero";
 import InkRidges from "@/components/ui/ink-ridges";
+import { TRANSLATIONS, normalizeLang } from "@/lib/i18n";
 
 interface AgencyHeroSectionProps {
   onLaunchApp?: () => void;
@@ -18,6 +19,9 @@ export default function AgencyHeroSection({
   activeLanguage = "en",
   onLanguageChange,
 }: AgencyHeroSectionProps) {
+  const lang = normalizeLang(activeLanguage);
+  const t = TRANSLATIONS[lang];
+
   const avatarList: AvatarList[] = [
     { name: "Shrutee Bhosale", initials: "SB" },
     { name: "Priya Vishwnath Tathe", initials: "PT" },
@@ -27,24 +31,24 @@ export default function AgencyHeroSection({
 
   const navigationData: NavigationSection[] = [
     {
-      title: "Home",
+      title: t.nav.home,
       href: "#home",
       isActive: true,
     },
     {
-      title: "Features",
+      title: t.nav.features,
       href: "#features",
     },
     {
-      title: "How It Works",
+      title: t.nav.howItWorks,
       href: "#how-it-works",
     },
     {
-      title: "Technologies",
+      title: t.nav.technologies,
       href: "#technologies",
     },
     {
-      title: "Team",
+      title: t.nav.team,
       href: "#team",
     },
   ];
@@ -110,7 +114,7 @@ export default function AgencyHeroSection({
           label="Misty mountain agricultural landscape painted by code"
           className="w-full bg-[#07130E]"
         >
-          <HeroSection avatarList={avatarList} onLaunchApp={onLaunchApp} />
+          <HeroSection avatarList={avatarList} onLaunchApp={onLaunchApp} language={lang} />
         </InkRidges>
         <BrandSlider brandList={brandList} />
       </main>
