@@ -258,8 +258,8 @@ async def _handle_predict(
                 "status": "model_not_ready",
                 "prediction_status": "model_not_ready",
                 "message": (
-                    "The AgriSmart-AI India checkpoint is missing or disabled. "
-                    "Run 'python scripts/download_india_model.py' and set ENABLE_INDIA_MODEL=true."
+                    "The DINOv2 India model checkpoint (model/india/model.pt) is missing or disabled. "
+                    "Run 'python scripts/download_india_model.py' and ensure ENABLE_INDIA_MODEL=true."
                 ),
             },
         )

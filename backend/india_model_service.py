@@ -37,6 +37,18 @@ def _format_crop_name(raw_crop: str) -> str:
     return raw_crop.replace("_", " ").strip().title()
 
 
+def _ensure_india_weights() -> Optional[str]:
+    if INDIA_WEIGHTS_PATH.exists():
+        return None
+    try:
+        from scripts.download_india_model import download_india_model
+
+        download_india_model()
+        return None
+    except Exception as exc:
+        return f"India model checkpoint missing and auto-download failed: {exc}"
+
+
 def is_india_model_available() -> bool:
     return _is_enabled() and INDIA_WEIGHTS_PATH.exists()
 
@@ -46,8 +58,9 @@ def warmup_india_model() -> tuple[bool, Optional[str]]:
     if not _is_enabled():
         _load_error = "Disabled via ENABLE_INDIA_MODEL=false"
         return False, _load_error
-    if not INDIA_WEIGHTS_PATH.exists():
-        _load_error = "India model checkpoint (model/india/model.pt) not found."
+    dl_err = _ensure_india_weights()
+    if dl_err or not INDIA_WEIGHTS_PATH.exists():
+        _load_error = dl_err or "India model checkpoint (model/india/model.pt) not found."
         return False, _load_error
     try:
         india_predict.load(str(INDIA_WEIGHTS_PATH))
